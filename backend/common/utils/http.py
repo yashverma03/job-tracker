@@ -48,7 +48,7 @@ class RetryExhaustedError(HTTPError):
     """An HTTPError whose message already includes the status and response body."""
 
 
-def _retry_exhausted_error(method: str, url: str, exc: RetryError) -> RetryExhaustedError:
+def _retry_exhausted_error(method: str, url: str, exc: RetryError, attempts: int) -> RetryExhaustedError:
     """tenacity raises a bare `RetryError` when the last attempt still returned a
     retryable *response* (reraise only applies to exceptions), which says nothing about
     what went wrong. Re-raise it as an `HTTPError` carrying the last response, so
@@ -59,7 +59,7 @@ def _retry_exhausted_error(method: str, url: str, exc: RetryError) -> RetryExhau
     body = (response.text or '')[:RETRY_ERROR_BODY_LIMIT]
     headers = format_diagnostic_headers(response)
     message = (
-        f'{method} {url} failed after {MAX_GET_RETRIES + 1} attempts: HTTP {status_code} ({hint}); '
+        f'{method} {url} failed after {attempts} attempts: HTTP {status_code} ({hint}); '
         f'response headers: {headers or "none of note"}; last response body={body!r}'
     )
     return RetryExhaustedError(message, response=response)
@@ -96,43 +96,35 @@ def _is_retryable_response(response) -> bool:
     return response.status_code in RETRYABLE_STATUS_CODES or response.status_code >= 500
 
 
-def get_with_retry(get_session, url, on_retry=None, **kwargs):
+def _request_with_retry(method, get_session, url, on_retry, max_retries, wait, **kwargs):
+    attempts = (MAX_GET_RETRIES if max_retries is None else max_retries) + 1
+
+    @retry(
+        retry=(retry_if_result(_is_retryable_response) | retry_if_exception_type(RequestException)),
+        stop=stop_after_attempt(attempts),
+        wait=wait or _retry_wait,
+        before_sleep=(lambda *_: on_retry()) if on_retry is not None else None,
+        reraise=True,
+    )
+    def _do_request():
+        return getattr(get_session(), method)(url, **kwargs)
+
+    try:
+        return _do_request()
+    except RetryError as exc:
+        raise _retry_exhausted_error(method.upper(), url, exc, attempts) from exc
+
+
+def get_with_retry(get_session, url, on_retry=None, max_retries=None, wait=None, **kwargs):
     """GET via a session, retrying on 429/999/5xx responses and any request exception (connection
     errors, SSL errors, timeouts, etc. - curl_cffi raises all of these as subclasses of
-    RequestException).
-   """
-
-    @retry(
-        retry=(retry_if_result(_is_retryable_response) | retry_if_exception_type(RequestException)),
-        stop=stop_after_attempt(MAX_GET_RETRIES + 1),
-        wait=_retry_wait,
-        before_sleep=(lambda *_: on_retry()) if on_retry is not None else None,
-        reraise=True,
-    )
-    def _do_request():
-        return get_session().get(url, **kwargs)
-
-    try:
-        return _do_request()
-    except RetryError as exc:
-        raise _retry_exhausted_error('GET', url, exc) from exc
+    RequestException). `on_retry` runs before each retry's wait (e.g. to swap the session/IP);
+    `max_retries` and `wait` (a tenacity wait callable) override the defaults for callers whose
+    retries change the IP and so don't need the long backoff."""
+    return _request_with_retry('get', get_session, url, on_retry, max_retries, wait, **kwargs)
 
 
-def post_with_retry(get_session, url, on_retry=None, **kwargs):
+def post_with_retry(get_session, url, on_retry=None, max_retries=None, wait=None, **kwargs):
     """Same retry behavior as `get_with_retry`, for APIs (e.g. Workday) whose list
     endpoint only accepts POST with a JSON body."""
-
-    @retry(
-        retry=(retry_if_result(_is_retryable_response) | retry_if_exception_type(RequestException)),
-        stop=stop_after_attempt(MAX_GET_RETRIES + 1),
-        wait=_retry_wait,
-        before_sleep=(lambda *_: on_retry()) if on_retry is not None else None,
-        reraise=True,
-    )
-    def _do_request():
-        return get_session().post(url, **kwargs)
-
-    try:
-        return _do_request()
-    except RetryError as exc:
-        raise _retry_exhausted_error('POST', url, exc) from exc
+    return _request_with_retry('post', get_session, url, on_retry, max_retries, wait, **kwargs)

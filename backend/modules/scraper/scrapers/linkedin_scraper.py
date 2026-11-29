@@ -1,3 +1,4 @@
+import random
 import secrets
 import threading
 from urllib.parse import urlencode
@@ -6,14 +7,14 @@ from bs4 import BeautifulSoup
 from curl_cffi import requests
 
 from common.utils.env import get_env
-from common.utils.http import get_with_retry
+from common.utils.http import get_with_retry, parse_retry_after, post_with_retry
 from modules.jobs.utils.url_cleaner import clean_job_url, extract_linkedin_job_id
 from modules.scraper.base.base_scraper import BaseScraper
 from modules.scraper.enums.scraper_name import ScraperName
 from modules.scraper.scrapers.registry import register_scraper
 from modules.scraper.types import ListingPage, ScraperJobData
 from modules.scraper.constants import REQUEST_TIMEOUT_SECONDS, SECONDS_PER_HOUR
-from modules.scraper.utils.ip_address import MAX_UNIQUE_IP_ATTEMPTS, claim_exit_ip
+from modules.scraper.utils.ip_address import MAX_UNIQUE_IP_ATTEMPTS, claim_exit_ip, reset_exit_ips
 from modules.scraper.utils.http_session import CHROME_PROFILES, new_session
 from modules.scraper.utils.rate_limiter import wait_between_requests
 from modules.scraper.utils.text_cleaner import clean_text
@@ -37,17 +38,6 @@ PROXY_PORT_ENV_KEY = 'SCRAPER_PROXY_PORT'
 PROXY_USERNAME_ENV_KEY = 'SCRAPER_PROXY_USERNAME'
 PROXY_PASSWORD_ENV_KEY = 'SCRAPER_PROXY_PASSWORD'
 
-# Headers of a top-level page load (what the warm-up sends), as opposed to the page's own fetch() calls.
-NAVIGATION_HEADERS = {
-    'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8',
-    'Sec-Fetch-Dest': 'document',
-    'Sec-Fetch-Mode': 'navigate',
-    'Sec-Fetch-Site': 'none',
-    'Sec-Fetch-User': '?1',
-    'Upgrade-Insecure-Requests': '1',
-}
-WARM_UP_TIME_RANGE_SECONDS = 24 * SECONDS_PER_HOUR
-
 DEFAULT_SEARCH_FILTERS = {
     'keywords': 'software',
     'location': 'India',
@@ -59,23 +49,8 @@ def _search_page_url(search_filters: dict) -> str:
     return f'{SEARCH_PAGE_URL}?{urlencode({**search_filters, "position": 1, "pageNum": 0})}'
 
 
-def _warm_up(session: requests.Session, logger) -> None:
-    """Load the public search page the way a browser navigation would, so the session's cookie jar
-    holds the cookies LinkedIn sets on that load (bcookie, bscookie, JSESSIONID, lidc, lang, __cf_bm)
-    before the first API call. Best effort: a failed warm-up just leaves the jar empty."""
-    search_filters = {**DEFAULT_SEARCH_FILTERS, 'f_TPR': f'r{WARM_UP_TIME_RANGE_SECONDS}', 'original_referer': ''}
-    try:
-        response = session.get(
-            _search_page_url(search_filters), headers=NAVIGATION_HEADERS, timeout=REQUEST_TIMEOUT_SECONDS
-        )
-        if response.status_code != 200:
-            logger.warning('session warm-up returned HTTP %s, continuing without cookies', response.status_code)
-    except requests.exceptions.RequestException as exc:
-        logger.warning('session warm-up failed: %s', exc)
-
-
 def _new_session(scraper: 'LinkedInScraper') -> requests.Session:
-    """Build a fresh, warmed-up session with a new proxy session id, re-rolling the id until the exit
+    """Build a fresh session with a new proxy session id, re-rolling the id until the exit
     IP is one this process hasn't used yet (a fresh random impersonate profile/fingerprint is handled
     by new_session itself). After MAX_UNIQUE_IP_ATTEMPTS the last session is used regardless."""
     session = None
@@ -87,26 +62,71 @@ def _new_session(scraper: 'LinkedInScraper') -> requests.Session:
         session = None
     if session is None:
         session = new_session(scraper._build_proxy_url(secrets.token_hex(8)), profiles=CHROME_PROFILES)
-    _warm_up(session, scraper._logger)
     return session
 
 
+# Every retry runs on a brand new IP, so it needn't wait long: 10 attempts, a few seconds apart
+# (a server Retry-After wins when longer).
+ROTATION_MAX_RETRIES = 9
+ROTATION_RETRY_WAIT_SECONDS = (3, 8)
+# A lane moves to a fresh IP after this many requests (random in the range), before any limit is hit.
+ROTATE_AFTER_REQUESTS = (10, 20)
+
+
+def _rotation_retry_wait(retry_state) -> float:
+    outcome = retry_state.outcome
+    retry_after = None if outcome is None or outcome.failed else parse_retry_after(outcome.result())
+    return max(retry_after or 0, random.uniform(*ROTATION_RETRY_WAIT_SECONDS))
+
+
 class _ProxyLane:
-    """A session used by one worker thread at a time. On retry the current session is discarded
-    and a brand new one is used instead, since a failure is usually tied to the specific IP/fingerprint
-    combo."""
+    """A session used by one worker thread at a time. The session is created on first use, replaced
+    by a brand new one (new proxy IP, fresh fingerprint) on every retry, since a failure is usually
+    tied to the specific IP/fingerprint combo, and proactively every few requests."""
 
     def __init__(self, scraper: 'LinkedInScraper', label: str):
         self._scraper = scraper
         self._label = label
-        self.session = _new_session(scraper)
+        self.session: requests.Session | None = None
+        self._requests_left = 0
 
-    def request(self, url: str, headers: dict | None = None, **kwargs) -> requests.Response:
-        def on_retry():
-            self.session = _new_session(self._scraper)
+    def reset(self) -> None:
+        if self.session is not None:
+            self.session.close()
+        self.session = None
+
+    def _rotate(self) -> None:
+        self.reset()
+        self.session = _new_session(self._scraper)
+        self._requests_left = random.randint(*ROTATE_AFTER_REQUESTS)
+
+    def request(self, url: str, **kwargs) -> requests.Response:
+        return self._send(get_with_retry, url, **kwargs)
+
+    def post(self, url: str, **kwargs) -> requests.Response:
+        return self._send(post_with_retry, url, **kwargs)
+
+    def _send(self, send_with_retry, url: str, headers: dict | None = None, **kwargs) -> requests.Response:
+        if self.session is None or self._requests_left <= 0:
+            self._rotate()
+        self._requests_left -= 1
 
         request_headers = {**API_HEADERS, **self._csrf_headers(), **(headers or {})}
-        return get_with_retry(lambda: self.session, url, on_retry=on_retry, headers=request_headers, **kwargs)
+
+        def on_retry():
+            self._rotate()
+            request_headers.pop('csrf-token', None)
+            request_headers.update(self._csrf_headers())
+
+        return send_with_retry(
+            lambda: self.session,
+            url,
+            on_retry=on_retry,
+            max_retries=ROTATION_MAX_RETRIES,
+            wait=_rotation_retry_wait,
+            headers=request_headers,
+            **kwargs,
+        )
 
     def _csrf_headers(self) -> dict:
         # The page echoes its JSESSIONID cookie (e.g. "ajax:123") as csrf-token on API calls.
@@ -143,6 +163,10 @@ class LinkedInScraper(BaseScraper):
     def _reset_run_state(self) -> None:
         super()._reset_run_state()
         self._consecutive_empty_pages = 0
+        reset_exit_ips()
+        self._listing_lane.reset()
+        self._thread_local = threading.local()
+        self._lane_counter = 0
 
     def _build_proxy_url(self, session_id: str) -> str:
         username = f'{self._proxy_username}__sessid.{session_id}'
