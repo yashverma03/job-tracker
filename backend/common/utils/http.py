@@ -1,14 +1,19 @@
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
+
 from curl_cffi.requests.exceptions import HTTPError, RequestException
 from tenacity import RetryError, retry, retry_if_exception_type, retry_if_result, stop_after_attempt, wait_exponential
 
 RETRYABLE_STATUS_CODES = {429, 999}
 MAX_GET_RETRIES = 3
 
-# 429/999 blocks don't clear in a few seconds, so back off 10s, 20s, 40s between attempts.
-RETRY_WAIT_MULTIPLIER_SECONDS = 10
-RETRY_MIN_WAIT_SECONDS = 10
-RETRY_MAX_WAIT_SECONDS = 60
-_RETRY_WAIT = wait_exponential(
+# 429/999 blocks don't clear in a few seconds, so back off 1, 2, 4 minutes between attempts.
+RETRY_WAIT_MULTIPLIER_SECONDS = 60
+RETRY_MIN_WAIT_SECONDS = 60
+RETRY_MAX_WAIT_SECONDS = 480
+# A server-provided Retry-After is honored up to this cap so a huge value can't stall a run.
+RETRY_AFTER_MAX_SECONDS = 600
+_BACKOFF_WAIT = wait_exponential(
     multiplier=RETRY_WAIT_MULTIPLIER_SECONDS, min=RETRY_MIN_WAIT_SECONDS, max=RETRY_MAX_WAIT_SECONDS
 )
 
@@ -19,6 +24,24 @@ _STATUS_HINTS = {
     429: 'rate limited (too many requests)',
     999: 'blocked by anti-bot protection',
 }
+
+
+# Response headers that explain a rate limit or block; logged with the error when present.
+_DIAGNOSTIC_HEADER_NAMES = ('retry-after', 'cf-mitigated', 'cf-ray', 'server', 'via', 'x-li-pop', 'x-li-uuid')
+_DIAGNOSTIC_HEADER_PREFIXES = ('ratelimit', 'x-ratelimit', 'x-rate-limit')
+
+
+def format_diagnostic_headers(response) -> str:
+    """The rate-limit/block related response headers as 'name=value' pairs (Retry-After,
+    RateLimit-*, X-RateLimit-*, Cloudflare ids, ...), or '' when none are present."""
+    if response is None:
+        return ''
+    pairs = [
+        f'{name}={value}'
+        for name, value in response.headers.items()
+        if name.lower() in _DIAGNOSTIC_HEADER_NAMES or name.lower().startswith(_DIAGNOSTIC_HEADER_PREFIXES)
+    ]
+    return ', '.join(pairs)
 
 
 class RetryExhaustedError(HTTPError):
@@ -34,11 +57,39 @@ def _retry_exhausted_error(method: str, url: str, exc: RetryError) -> RetryExhau
     status_code = response.status_code
     hint = _STATUS_HINTS.get(status_code, 'server error' if status_code >= 500 else 'retryable status')
     body = (response.text or '')[:RETRY_ERROR_BODY_LIMIT]
+    headers = format_diagnostic_headers(response)
     message = (
         f'{method} {url} failed after {MAX_GET_RETRIES + 1} attempts: HTTP {status_code} ({hint}); '
-        f'last response body={body!r}'
+        f'response headers: {headers or "none of note"}; last response body={body!r}'
     )
     return RetryExhaustedError(message, response=response)
+
+
+def parse_retry_after(response) -> float | None:
+    """Seconds to wait per the response's Retry-After header (delta-seconds or HTTP date),
+    or None when absent/unparseable."""
+    value = (response.headers.get('Retry-After') or '').strip() if response is not None else ''
+    if not value:
+        return None
+    if value.isdigit():
+        return min(float(value), RETRY_AFTER_MAX_SECONDS)
+    try:
+        retry_at = parsedate_to_datetime(value)
+    except (TypeError, ValueError):
+        return None
+    if retry_at.tzinfo is None:
+        retry_at = retry_at.replace(tzinfo=timezone.utc)
+    return min(max((retry_at - datetime.now(timezone.utc)).total_seconds(), 0.0), RETRY_AFTER_MAX_SECONDS)
+
+
+def _retry_wait(retry_state) -> float:
+    """Exponential backoff, raised to the server's Retry-After when the last attempt returned one."""
+    backoff = _BACKOFF_WAIT(retry_state)
+    outcome = retry_state.outcome
+    if outcome is None or outcome.failed:
+        return backoff
+    retry_after = parse_retry_after(outcome.result())
+    return max(backoff, retry_after) if retry_after is not None else backoff
 
 
 def _is_retryable_response(response) -> bool:
@@ -54,7 +105,7 @@ def get_with_retry(get_session, url, on_retry=None, **kwargs):
     @retry(
         retry=(retry_if_result(_is_retryable_response) | retry_if_exception_type(RequestException)),
         stop=stop_after_attempt(MAX_GET_RETRIES + 1),
-        wait=_RETRY_WAIT,
+        wait=_retry_wait,
         before_sleep=(lambda *_: on_retry()) if on_retry is not None else None,
         reraise=True,
     )
@@ -74,7 +125,7 @@ def post_with_retry(get_session, url, on_retry=None, **kwargs):
     @retry(
         retry=(retry_if_result(_is_retryable_response) | retry_if_exception_type(RequestException)),
         stop=stop_after_attempt(MAX_GET_RETRIES + 1),
-        wait=_RETRY_WAIT,
+        wait=_retry_wait,
         before_sleep=(lambda *_: on_retry()) if on_retry is not None else None,
         reraise=True,
     )

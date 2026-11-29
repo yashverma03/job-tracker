@@ -8,7 +8,7 @@ from curl_cffi.requests.exceptions import HTTPError
 
 from common.exceptions.api_exceptions import ApiError
 from common.utils.env import get_env_int
-from common.utils.http import RetryExhaustedError
+from common.utils.http import RetryExhaustedError, format_diagnostic_headers
 from modules.company.services import company_service
 from modules.jobs.enums.job_referral_status import JobReferralStatus
 from modules.jobs.enums.job_status import JobStatus
@@ -37,7 +37,9 @@ def _format_http_error(exc: HTTPError, status_code: int | None, body: str | None
     if isinstance(exc, RetryExhaustedError):
         return str(exc)
     truncated_body = body[:ERROR_BODY_LOG_LIMIT] if body else body
-    return f'{exc} | status={status_code} body={truncated_body!r}'
+    headers = format_diagnostic_headers(exc.response)
+    headers_part = f' headers: {headers}' if headers else ''
+    return f'{exc} | status={status_code}{headers_part} body={truncated_body!r}'
 
 
 class BaseScraper(ABC):

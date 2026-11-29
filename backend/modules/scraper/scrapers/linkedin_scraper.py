@@ -1,5 +1,6 @@
 import secrets
 import threading
+from urllib.parse import urlencode
 
 from bs4 import BeautifulSoup
 from curl_cffi import requests
@@ -12,19 +13,40 @@ from modules.scraper.enums.scraper_name import ScraperName
 from modules.scraper.scrapers.registry import register_scraper
 from modules.scraper.types import ListingPage, ScraperJobData
 from modules.scraper.constants import REQUEST_TIMEOUT_SECONDS, SECONDS_PER_HOUR
-from modules.scraper.utils.http_session import new_session
+from modules.scraper.utils.ip_address import MAX_UNIQUE_IP_ATTEMPTS, claim_exit_ip
+from modules.scraper.utils.http_session import CHROME_PROFILES, new_session
 from modules.scraper.utils.rate_limiter import wait_between_requests
 from modules.scraper.utils.text_cleaner import clean_text
 
 LISTING_URL = 'https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search'
 DETAIL_URL_TEMPLATE = 'https://www.linkedin.com/jobs-guest/jobs/api/jobPosting/{job_id}'
-SEARCH_PAGE_REFERER = 'https://www.linkedin.com/jobs/search'
+SEARCH_PAGE_URL = 'https://www.linkedin.com/jobs/search'
 PAGE_SIZE = 10
 MAX_CONSECUTIVE_EMPTY_PAGES = 5
+
+# What Chrome's page fetch() calls send, versus the page-navigation defaults of curl_cffi's Chrome
+# profiles: Accept */*, a lower-urgency Priority, and no navigation-only headers (None removes one).
+API_HEADERS = {
+    'Accept': '*/*',
+    'Priority': 'u=1, i',
+    'Upgrade-Insecure-Requests': None,
+    'Sec-Fetch-User': None,
+}
 PROXY_HOST_ENV_KEY = 'SCRAPER_PROXY_HOST'
 PROXY_PORT_ENV_KEY = 'SCRAPER_PROXY_PORT'
 PROXY_USERNAME_ENV_KEY = 'SCRAPER_PROXY_USERNAME'
 PROXY_PASSWORD_ENV_KEY = 'SCRAPER_PROXY_PASSWORD'
+
+# Headers of a top-level page load (what the warm-up sends), as opposed to the page's own fetch() calls.
+NAVIGATION_HEADERS = {
+    'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8',
+    'Sec-Fetch-Dest': 'document',
+    'Sec-Fetch-Mode': 'navigate',
+    'Sec-Fetch-Site': 'none',
+    'Sec-Fetch-User': '?1',
+    'Upgrade-Insecure-Requests': '1',
+}
+WARM_UP_TIME_RANGE_SECONDS = 24 * SECONDS_PER_HOUR
 
 DEFAULT_SEARCH_FILTERS = {
     'keywords': 'software',
@@ -33,11 +55,40 @@ DEFAULT_SEARCH_FILTERS = {
 }
 
 
+def _search_page_url(search_filters: dict) -> str:
+    return f'{SEARCH_PAGE_URL}?{urlencode({**search_filters, "position": 1, "pageNum": 0})}'
+
+
+def _warm_up(session: requests.Session, logger) -> None:
+    """Load the public search page the way a browser navigation would, so the session's cookie jar
+    holds the cookies LinkedIn sets on that load (bcookie, bscookie, JSESSIONID, lidc, lang, __cf_bm)
+    before the first API call. Best effort: a failed warm-up just leaves the jar empty."""
+    search_filters = {**DEFAULT_SEARCH_FILTERS, 'f_TPR': f'r{WARM_UP_TIME_RANGE_SECONDS}', 'original_referer': ''}
+    try:
+        response = session.get(
+            _search_page_url(search_filters), headers=NAVIGATION_HEADERS, timeout=REQUEST_TIMEOUT_SECONDS
+        )
+        if response.status_code != 200:
+            logger.warning('session warm-up returned HTTP %s, continuing without cookies', response.status_code)
+    except requests.exceptions.RequestException as exc:
+        logger.warning('session warm-up failed: %s', exc)
+
+
 def _new_session(scraper: 'LinkedInScraper') -> requests.Session:
-    """Build a fresh session with a new proxy exit IP (a fresh random impersonate
-    profile/fingerprint is handled by new_session itself)."""
-    proxy_url = scraper._build_proxy_url(secrets.token_hex(8))
-    return new_session(proxy_url)
+    """Build a fresh, warmed-up session with a new proxy session id, re-rolling the id until the exit
+    IP is one this process hasn't used yet (a fresh random impersonate profile/fingerprint is handled
+    by new_session itself). After MAX_UNIQUE_IP_ATTEMPTS the last session is used regardless."""
+    session = None
+    for _ in range(MAX_UNIQUE_IP_ATTEMPTS):
+        session = new_session(scraper._build_proxy_url(secrets.token_hex(8)), profiles=CHROME_PROFILES)
+        if claim_exit_ip(session):
+            break
+        session.close()
+        session = None
+    if session is None:
+        session = new_session(scraper._build_proxy_url(secrets.token_hex(8)), profiles=CHROME_PROFILES)
+    _warm_up(session, scraper._logger)
+    return session
 
 
 class _ProxyLane:
@@ -50,11 +101,17 @@ class _ProxyLane:
         self._label = label
         self.session = _new_session(scraper)
 
-    def request(self, url: str, **kwargs) -> requests.Response:
+    def request(self, url: str, headers: dict | None = None, **kwargs) -> requests.Response:
         def on_retry():
             self.session = _new_session(self._scraper)
 
-        return get_with_retry(lambda: self.session, url, on_retry=on_retry, **kwargs)
+        request_headers = {**API_HEADERS, **self._csrf_headers(), **(headers or {})}
+        return get_with_retry(lambda: self.session, url, on_retry=on_retry, headers=request_headers, **kwargs)
+
+    def _csrf_headers(self) -> dict:
+        # The page echoes its JSESSIONID cookie (e.g. "ajax:123") as csrf-token on API calls.
+        jsessionid = self.session.cookies.get('JSESSIONID')
+        return {'csrf-token': jsessionid.strip('"')} if jsessionid else {}
 
 
 @register_scraper
@@ -119,12 +176,14 @@ class LinkedInScraper(BaseScraper):
 
     def _fetch_listing_html(self, start: int, time_range_hours: int) -> str:
         time_range_seconds = time_range_hours * SECONDS_PER_HOUR
-        params = {**DEFAULT_SEARCH_FILTERS, 'f_TPR': f'r{time_range_seconds}', 'start': start}
+        search_filters = {**DEFAULT_SEARCH_FILTERS, 'f_TPR': f'r{time_range_seconds}', 'original_referer': ''}
+        params = {**search_filters, 'start': start}
+        referer = _search_page_url(search_filters)
         wait_between_requests()
         response = self._listing_lane.request(
             LISTING_URL,
             params=params,
-            headers={'Referer': SEARCH_PAGE_REFERER},
+            headers={'Referer': referer},
             timeout=REQUEST_TIMEOUT_SECONDS,
         )
         response.raise_for_status()
