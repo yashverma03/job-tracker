@@ -4,10 +4,13 @@ from email.utils import parsedate_to_datetime
 from curl_cffi.requests.exceptions import HTTPError, RequestException
 from tenacity import RetryError, retry, retry_if_exception_type, retry_if_result, stop_after_attempt, wait_exponential
 
-RETRYABLE_STATUS_CODES = {429, 999}
-MAX_GET_RETRIES = 3
+# Rate-limit / anti-bot / auth-wall / timeout responses. These are usually a block on the current
+# IP or session rather than a real "no", and often clear on a later attempt or a fresh IP.
+# Every 5xx is also retried, see _is_retryable_response.
+RETRYABLE_STATUS_CODES = {401, 403, 407, 408, 425, 429, 999}
+MAX_RETRIES = 5
 
-# 429/999 blocks don't clear in a few seconds, so back off 1, 2, 4 minutes between attempts.
+# Blocks don't clear in a few seconds, so back off 1, 2, 4, 8 minutes between attempts (capped).
 RETRY_WAIT_MULTIPLIER_SECONDS = 60
 RETRY_MIN_WAIT_SECONDS = 60
 RETRY_MAX_WAIT_SECONDS = 480
@@ -21,6 +24,11 @@ _BACKOFF_WAIT = wait_exponential(
 RETRY_ERROR_BODY_LIMIT = 500
 
 _STATUS_HINTS = {
+    401: 'unauthorized / unauthenticated',
+    403: 'forbidden (likely blocked)',
+    407: 'proxy authentication required',
+    408: 'request timeout',
+    425: 'too early',
     429: 'rate limited (too many requests)',
     999: 'blocked by anti-bot protection',
 }
@@ -97,7 +105,7 @@ def _is_retryable_response(response) -> bool:
 
 
 def _request_with_retry(method, get_session, url, on_retry, max_retries, wait, **kwargs):
-    attempts = (MAX_GET_RETRIES if max_retries is None else max_retries) + 1
+    attempts = (MAX_RETRIES if max_retries is None else max_retries) + 1
 
     @retry(
         retry=(retry_if_result(_is_retryable_response) | retry_if_exception_type(RequestException)),
@@ -116,7 +124,7 @@ def _request_with_retry(method, get_session, url, on_retry, max_retries, wait, *
 
 
 def get_with_retry(get_session, url, on_retry=None, max_retries=None, wait=None, **kwargs):
-    """GET via a session, retrying on 429/999/5xx responses and any request exception (connection
+    """GET via a session, retrying on 401/403/407/408/425/429/999/5xx responses and any request exception (connection
     errors, SSL errors, timeouts, etc. - curl_cffi raises all of these as subclasses of
     RequestException). `on_retry` runs before each retry's wait (e.g. to swap the session/IP);
     `max_retries` and `wait` (a tenacity wait callable) override the defaults for callers whose
