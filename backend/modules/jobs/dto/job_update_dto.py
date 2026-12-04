@@ -25,6 +25,7 @@ class JobUpdateDTO(serializers.ModelSerializer):
     )
 
     resume_data = ResumeDataDTO(required=False, allow_null=True)
+    cooling_period_months = serializers.IntegerField(required=False, write_only=True, min_value=1, max_value=60)
 
     class Meta:
         model = Job
@@ -44,6 +45,7 @@ class JobUpdateDTO(serializers.ModelSerializer):
             'score',
             'analysis',
             'resume_data',
+            'cooling_period_months',
         ]
         extra_kwargs = {
             'url': {'required': False, 'allow_blank': True, 'allow_null': True},

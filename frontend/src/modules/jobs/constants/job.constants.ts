@@ -32,3 +32,6 @@ export const REFERRAL_STATUS_DROPDOWN_OPTIONS = JOB_REFERRAL_STATUS_OPTIONS.map(
     label: option,
   }),
 );
+
+export const COOLING_PERIOD_MONTH_OPTIONS = [3, 6, 9, 12];
+export const DEFAULT_COOLING_PERIOD_MONTHS = 6;

@@ -1,8 +1,8 @@
-import { useEffect, type FocusEvent } from 'react';
+import { useEffect, useState, type FocusEvent } from 'react';
 
 import dayjs from 'dayjs';
 import { Formik, Form, Field, type FieldProps } from 'formik';
-import { X } from 'lucide-react';
+import { CalendarClock, X } from 'lucide-react';
 import * as Yup from 'yup';
 
 import { fetchCompanyNameByUrl } from '../../../common/api/jobs/jobs.service';
@@ -10,6 +10,7 @@ import { ComboBox } from '../../../common/components/ComboBox';
 import { Dropdown } from '../../../common/components/Dropdown';
 import { useDebouncedValue } from '../../../common/hooks/useDebouncedValue';
 import {
+  DEFAULT_COOLING_PERIOD_MONTHS,
   DEFAULT_JOB_REFERRAL_STATUS,
   DEFAULT_JOB_STATUS,
   JOB_REFERRAL_STATUS_OPTIONS,
@@ -25,8 +26,9 @@ import type {
   JobFormValues,
   JobUpdateRequest,
 } from '../interfaces/job.interfaces';
-import type { Job, JobStatus } from '../types/job.types';
+import type { Job } from '../types/job.types';
 import { cleanJobUrl } from '../utils/urlCleaner';
+import { CoolingPeriodModal } from './CoolingPeriodModal';
 import styles from './JobFormModal.module.css';
 
 const CREATED_AT_FORMAT = 'DD MMM YYYY';
@@ -47,19 +49,20 @@ const jobFormSchema = Yup.object({
     .trim()
     .matches(/^-?\d*$/, 'Score must be a whole number'),
   analysis: Yup.string(),
+  coolingPeriodMonths: Yup.number().nullable(),
 });
 
-export interface JobCloneSource {
-  companyName: string | null;
-  title: string | null;
-  status: JobStatus;
-  referralStatus: Job['referralStatus'];
+function formatCoolingPeriod(
+  pendingMonths: number | null,
+  currentEndAt: string | null,
+): string {
+  if (pendingMonths) {
+    return `${dayjs().add(pendingMonths, 'month').format(CREATED_AT_FORMAT)} (on save)`;
+  }
+  return currentEndAt ? dayjs(currentEndAt).format(CREATED_AT_FORMAT) : 'Not set';
 }
 
-function jobToFormValues(
-  job: Job | null,
-  cloneFrom?: JobCloneSource | null,
-): JobFormValues {
+function jobToFormValues(job: Job | null): JobFormValues {
   if (job) {
     return {
       url: job.url ?? '',
@@ -74,22 +77,24 @@ function jobToFormValues(
       referralStatus: job.referralStatus,
       score: job.score != null ? String(job.score) : '',
       analysis: job.analysis ?? '',
+      coolingPeriodMonths: null,
     };
   }
 
   return {
     url: '',
     secondaryUrl: '',
-    companyName: cloneFrom?.companyName ?? '',
-    title: cloneFrom?.title ?? '',
+    companyName: '',
+    title: '',
     officialId: '',
     description: '',
     location: '',
     notes: '',
-    status: cloneFrom?.status ?? DEFAULT_JOB_STATUS,
-    referralStatus: cloneFrom?.referralStatus ?? DEFAULT_JOB_REFERRAL_STATUS,
+    status: DEFAULT_JOB_STATUS,
+    referralStatus: DEFAULT_JOB_REFERRAL_STATUS,
     score: '',
     analysis: '',
+    coolingPeriodMonths: null,
   };
 }
 
@@ -114,45 +119,13 @@ function toJobPayload(
     const trimmedScore = values.score.trim();
     payload.score = trimmedScore === '' ? null : Number(trimmedScore);
     payload.analysis = values.analysis;
+    if (values.coolingPeriodMonths) {
+      payload.coolingPeriodMonths = values.coolingPeriodMonths;
+    }
   }
 
   return payload;
 }
-
-// interface AutoReferralDefaultProps {
-//   companyName: string;
-//   title: string;
-//   officialId: string;
-//   referralStatus: JobFormValues['referralStatus'];
-//   setFieldValue: (field: string, value: string) => void;
-// }
-
-// const REFERRAL_REQUIRED_STATUS = 'Referral required' as const;
-
-// function AutoReferralDefault({
-//   companyName,
-//   title,
-//   officialId,
-//   referralStatus,
-//   setFieldValue,
-// }: AutoReferralDefaultProps) {
-//   const hasAutoApplied = useRef(false);
-//
-//   useEffect(() => {
-//     if (hasAutoApplied.current) return;
-//     const hasIdentifyingInfo = Boolean(
-//       companyName.trim() || title.trim() || officialId.trim(),
-//     );
-//     if (!hasIdentifyingInfo) return;
-//
-//     hasAutoApplied.current = true;
-//     if (referralStatus === DEFAULT_JOB_REFERRAL_STATUS) {
-//       setFieldValue('referralStatus', REFERRAL_REQUIRED_STATUS);
-//     }
-//   }, [companyName, title, officialId, referralStatus, setFieldValue]);
-//
-//   return null;
-// }
 
 interface CompanyNameFieldProps {
   value: string;
@@ -212,7 +185,6 @@ function SubmitOnCtrlEnter({ submitForm }: { submitForm: () => void }) {
 
 interface JobFormModalProps {
   job: Job | null;
-  cloneFrom?: JobCloneSource | null;
   onClose: () => void;
   onSubmit: (payload: JobUpdateRequest) => void;
   onDelete?: (job: Job) => void;
@@ -222,7 +194,6 @@ interface JobFormModalProps {
 
 export function JobFormModal({
   job,
-  cloneFrom,
   onClose,
   onSubmit,
   onDelete,
@@ -230,6 +201,7 @@ export function JobFormModal({
   isGeneratingResume,
 }: JobFormModalProps) {
   const isEdit = job !== null;
+  const [isCoolingModalOpen, setIsCoolingModalOpen] = useState(false);
 
   const handleDelete = () => {
     if (!job) return;
@@ -262,7 +234,7 @@ export function JobFormModal({
         </div>
 
         <Formik
-          initialValues={jobToFormValues(job, cloneFrom)}
+          initialValues={jobToFormValues(job)}
           validationSchema={jobFormSchema}
           onSubmit={(values) => onSubmit(toJobPayload(values, isEdit))}
         >
@@ -270,15 +242,6 @@ export function JobFormModal({
             <Form className={styles.form}>
               <SubmitOnCtrlEnter submitForm={submitForm} />
 
-              {/* {!isEdit && !cloneFrom && (
-                <AutoReferralDefault
-                  companyName={values.companyName}
-                  title={values.title}
-                  officialId={values.officialId}
-                  referralStatus={values.referralStatus}
-                  setFieldValue={setFieldValue}
-                />
-              )} */}
 
               {isEdit && (
                 <div className={styles.row}>
@@ -413,7 +376,7 @@ export function JobFormModal({
                       as="textarea"
                       name="notes"
                       className={styles.input}
-                      rows={1}
+                      rows={6}
                     />
                   </label>
 
@@ -437,6 +400,47 @@ export function JobFormModal({
                       />
                     </label>
                   </div>
+
+                  <div className={styles.label}>
+                    Cooling period
+                    <div className={styles.coolingRow}>
+                      <input
+                        className={styles.input}
+                        value={formatCoolingPeriod(
+                          values.coolingPeriodMonths,
+                          job.companyCoolingPeriodEndAt,
+                        )}
+                        readOnly
+                      />
+                      <button
+                        type="button"
+                        className={styles.coolingButton}
+                        onClick={() => setIsCoolingModalOpen(true)}
+                        disabled={!values.companyName.trim()}
+                        title="Set cooling period"
+                      >
+                        <CalendarClock size={16} />
+                        {values.coolingPeriodMonths ||
+                        job.companyCoolingPeriodEndAt
+                          ? 'Change'
+                          : 'Set'}
+                      </button>
+                    </div>
+                  </div>
+
+                  {isCoolingModalOpen && (
+                    <CoolingPeriodModal
+                      initialMonths={
+                        values.coolingPeriodMonths ??
+                        DEFAULT_COOLING_PERIOD_MONTHS
+                      }
+                      onClose={() => setIsCoolingModalOpen(false)}
+                      onApply={(months) => {
+                        setFieldValue('coolingPeriodMonths', months);
+                        setIsCoolingModalOpen(false);
+                      }}
+                    />
+                  )}
                 </>
               )}
 

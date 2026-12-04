@@ -18,6 +18,7 @@ export interface JobCreateRequest {
   referralStatus?: JobReferralStatus;
   score?: number | null;
   analysis?: string | null;
+  coolingPeriodMonths?: number;
 }
 
 export type JobUpdateRequest = Partial<JobCreateRequest>;
@@ -67,4 +68,5 @@ export interface JobFormValues {
   referralStatus: JobReferralStatus;
   score: string;
   analysis: string;
+  coolingPeriodMonths: number | null;
 }

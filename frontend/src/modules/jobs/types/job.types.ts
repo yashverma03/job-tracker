@@ -25,4 +25,5 @@ export interface Job {
   score: number | null;
   analysis: string | null;
   isCustomResumeGenerated: boolean;
+  companyCoolingPeriodEndAt: string | null;
 }

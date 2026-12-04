@@ -1,11 +1,13 @@
 from collections import Counter
 
-from django.db.models import Case, CharField, Count, IntegerField, Q, Value, When
+from django.db.models import Case, CharField, Count, IntegerField, OuterRef, Q, Subquery, Value, When
 from django.db.models.functions import Cast, Lower, Trim
 from django.utils import timezone
 
 from common.exceptions.api_exceptions import ApiError
 from common.types.pagination import PaginatedResult
+from modules.company.models import Company
+from modules.company.services import company_service
 from modules.jobs.enums.job_referral_status import JobReferralStatus
 from modules.jobs.enums.job_status import JobStatus
 from modules.jobs.models import Job
@@ -37,6 +39,13 @@ def _ensure_company_official_not_duplicate(company_name: str | None, official_id
 
 def _active_jobs_queryset():
     return Job.objects.filter(deleted_at__isnull=True)
+
+
+def _with_company_cooling_period(queryset):
+    cooling_period_end_at = Company.objects.filter(
+        name=OuterRef('company_name'), deleted_at__isnull=True
+    ).values('cooling_period_end_at')[:1]
+    return queryset.annotate(company_cooling_period_end_at=Subquery(cooling_period_end_at))
 
 
 def _apply_filters(queryset, filters: JobFilterParams):
@@ -76,7 +85,9 @@ def _with_default_sort_tier(queryset):
 
 
 def list_jobs(filters: JobFilterParams) -> PaginatedResult[Job]:
-    queryset = _with_default_sort_tier(_apply_filters(_active_jobs_queryset(), filters)).order_by(
+    queryset = _with_default_sort_tier(
+        _with_company_cooling_period(_apply_filters(_active_jobs_queryset(), filters))
+    ).order_by(
         'sort_tier', 'company_name', '-id'
     )
 
@@ -146,7 +157,7 @@ def get_job_stats() -> dict:
 
 
 def get_job(job_id: int) -> Job:
-    job = _active_jobs_queryset().filter(id=job_id).first()
+    job = _with_company_cooling_period(_active_jobs_queryset()).filter(id=job_id).first()
     if job is None:
         raise ApiError(f'Job {job_id} not found', status_code=404)
     return job
@@ -197,14 +208,22 @@ def update_job(job_id: int, data: dict) -> Job:
         data['url'] = clean_job_url(data['url'])
     if data.get('secondary_url'):
         data['secondary_url'] = clean_job_url(data['secondary_url'])
+    cooling_period_months = data.pop('cooling_period_months', None)
     job = get_job(job_id)
 
     for field, value in data.items():
         setattr(job, field, value)
+
+    company_name = (job.company_name or '').strip()
+    if cooling_period_months and not company_name:
+        raise ApiError('Company name is required to set a cooling period.', status_code=400)
+
     job.save()
     job_unique_key_service.upsert_unique_keys(job.url, job.secondary_url)
     job_unique_key_service.upsert_company_official_key(job.company_name, job.official_id)
-    return job
+    if cooling_period_months:
+        company_service.set_cooling_period(company_name, cooling_period_months)
+    return get_job(job.id)
 
 
 def update_job_score(job_id: int, score: int, analysis: str) -> Job:

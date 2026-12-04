@@ -2,7 +2,8 @@ import { DEFAULT_PAGE_SIZE } from '../../../common/constants/pagination.constant
 import type { JobListQueryParams } from '../interfaces/job.interfaces';
 import type { JobReferralStatus, JobStatus, JobsViewMode } from '../types/job.types';
 
-const DEFAULT_MODE: JobsViewMode = 'all';
+const DEFAULT_MODE: JobsViewMode = 'apply';
+const DEFAULT_APPLY_STATUS: JobStatus[] = ['To Apply'];
 
 export function parseFiltersFromSearchParams(
   searchParams: URLSearchParams,
@@ -15,10 +16,17 @@ export function parseFiltersFromSearchParams(
   const page = Number(searchParams.get('page'));
   const limit = Number(searchParams.get('limit'));
 
+  const isInitialApplyView =
+    !searchParams.has('mode') && DEFAULT_MODE === 'apply' && !status.length;
+
   return {
     page: Number.isFinite(page) && page > 0 ? page : 1,
     limit: Number.isFinite(limit) && limit > 0 ? limit : DEFAULT_PAGE_SIZE,
-    status: status.length ? (status as JobStatus[]) : undefined,
+    status: status.length
+      ? (status as JobStatus[])
+      : isInitialApplyView
+        ? DEFAULT_APPLY_STATUS
+        : undefined,
     referralStatus: referralStatus.length
       ? (referralStatus as JobReferralStatus[])
       : undefined,
@@ -42,7 +50,7 @@ export function buildSearchParams(
 ): URLSearchParams {
   const params = new URLSearchParams();
 
-  if (mode !== DEFAULT_MODE) params.set('mode', mode);
+  params.set('mode', mode);
   if (filters.page && filters.page !== 1) params.set('page', String(filters.page));
   if (filters.limit && filters.limit !== DEFAULT_PAGE_SIZE) {
     params.set('limit', String(filters.limit));

@@ -69,3 +69,16 @@
   @apply rounded-lg border border-emerald-700 bg-emerald-950 px-4 py-2 text-sm font-medium text-emerald-300 transition-colors;
   @apply hover:bg-emerald-900 disabled:opacity-50 disabled:hover:bg-emerald-950;
 }
+
+.coolingRow {
+  @apply flex items-center gap-2;
+}
+
+.coolingRow .input {
+  @apply flex-1;
+}
+
+.coolingButton {
+  @apply flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-700 px-3 py-2 text-sm font-medium text-slate-200 transition-colors hover:bg-slate-800;
+  @apply disabled:cursor-not-allowed disabled:opacity-50;
+}

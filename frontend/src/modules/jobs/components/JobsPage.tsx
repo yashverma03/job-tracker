@@ -4,7 +4,7 @@ import { useUrlSearchParams } from '../../../common/hooks/useUrlSearchParams';
 import { JobsFilters } from './JobsFilters';
 import { JobsTable } from './JobsTable';
 import { BulkActionsBar } from './BulkActionsBar';
-import { JobFormModal, type JobCloneSource } from './JobFormModal';
+import { JobFormModal } from './JobFormModal';
 import { AddMultipleJobsModal } from './AddMultipleJobsModal';
 import { ScraperSelectModal } from './ScraperSelectModal';
 import { useJobMutations } from '../hooks/useJobMutations';
@@ -43,7 +43,6 @@ export function JobsPage() {
 
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   const [editingJob, setEditingJob] = useState<Job | null>(null);
-  const [cloneSource, setCloneSource] = useState<JobCloneSource | null>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isAddMultipleOpen, setIsAddMultipleOpen] = useState(false);
   const [isScraperSelectOpen, setIsScraperSelectOpen] = useState(false);
@@ -82,30 +81,16 @@ export function JobsPage() {
 
   const openAddForm = () => {
     setEditingJob(null);
-    setCloneSource(null);
     setIsFormOpen(true);
   };
 
   const openEditForm = (job: Job) => {
     setEditingJob(job);
-    setCloneSource(null);
-    setIsFormOpen(true);
-  };
-
-  const openCloneForm = (job: Job) => {
-    setEditingJob(null);
-    setCloneSource({
-      companyName: job.companyName,
-      title: job.title,
-      status: job.status,
-      referralStatus: job.referralStatus,
-    });
     setIsFormOpen(true);
   };
 
   const closeForm = () => {
     setIsFormOpen(false);
-    setCloneSource(null);
   };
 
   const handleDelete = (job: Job) => {
@@ -248,7 +233,6 @@ export function JobsPage() {
             onToggleSelect={toggleSelect}
             onEdit={openEditForm}
             onDelete={handleDelete}
-            onClone={openCloneForm}
             mode={mode}
           />
 
@@ -281,7 +265,6 @@ export function JobsPage() {
       {isFormOpen && (
         <JobFormModal
           job={editingJob}
-          cloneFrom={cloneSource}
           onClose={closeForm}
           onSubmit={handleFormSubmit}
           onDelete={handleDelete}

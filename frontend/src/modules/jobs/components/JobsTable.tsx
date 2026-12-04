@@ -3,7 +3,6 @@ import { Fragment, useEffect, useRef, useState } from 'react';
 import dayjs from 'dayjs';
 import {
   CheckCheck,
-  CopyPlus,
   FileText,
   Pencil,
   RotateCw,
@@ -37,7 +36,6 @@ const COLUMNS: Column[] = [
   { key: 'officialId', label: 'Official ID', width: 110 },
   { key: 'description', label: 'Description', truncate: true, width: 95 },
   { key: 'location', label: 'Location', width: 100 },
-  { key: 'score', label: 'Score', width: 60 },
   { key: 'analysis', label: 'Analysis', truncate: true, width: 80 },
 ];
 
@@ -46,7 +44,7 @@ function buildResumeFileUrl(jobId: number): string {
 }
 
 const CHECKBOX_COLUMN_WIDTH = 40;
-const ACTIONS_COLUMN_WIDTH = 170;
+const ACTIONS_COLUMN_WIDTH = 136;
 const ID_COLUMN_WIDTH = 70;
 const DATE_COLUMN_WIDTH = 110;
 const DATE_FORMAT = 'DD MMM YYYY';
@@ -61,7 +59,6 @@ interface JobsTableProps {
   onToggleSelect: (id: number) => void;
   onEdit: (job: Job) => void;
   onDelete: (job: Job) => void;
-  onClone: (job: Job) => void;
   mode: JobsViewMode;
 }
 
@@ -71,11 +68,11 @@ export function JobsTable({
   onToggleSelect,
   onEdit,
   onDelete,
-  onClone,
   mode,
 }: JobsTableProps) {
   const showStatusColumn = mode !== 'referral';
   const showReferralColumn = mode !== 'apply';
+  const showMessagesColumn = mode !== 'apply';
   const { copy } = useClipboard();
   const { updateMutation, buildResumeMutation } = useJobMutations();
 
@@ -190,12 +187,14 @@ export function JobsTable({
                   )}
                 </Fragment>
               ))}
-              <th
-                className={`${styles.th} ${styles.messagesCell}`}
-                style={{ width: MESSAGES_COLUMN_WIDTH }}
-              >
-                Messages
-              </th>
+              {showMessagesColumn && (
+                <th
+                  className={`${styles.th} ${styles.messagesCell}`}
+                  style={{ width: MESSAGES_COLUMN_WIDTH }}
+                >
+                  Messages
+                </th>
+              )}
             </tr>
           </thead>
           <tbody className={styles.tbody}>
@@ -224,15 +223,6 @@ export function JobsTable({
                       aria-label="Edit job"
                     >
                       <Pencil size={16} />
-                    </button>
-                    <button
-                      type="button"
-                      className={styles.cloneButton}
-                      onClick={() => onClone(job)}
-                      aria-label="Clone job"
-                      title="Clone job"
-                    >
-                      <CopyPlus size={16} />
                     </button>
                     <button
                       type="button"
@@ -428,12 +418,14 @@ export function JobsTable({
                     </Fragment>
                   );
                 })}
-                <td
-                  className={styles.messagesCell}
-                  style={{ width: MESSAGES_COLUMN_WIDTH }}
-                >
-                  <MessageButtons jobs={[job]} />
-                </td>
+                {showMessagesColumn && (
+                  <td
+                    className={styles.messagesCell}
+                    style={{ width: MESSAGES_COLUMN_WIDTH }}
+                  >
+                    <MessageButtons jobs={[job]} />
+                  </td>
+                )}
               </tr>
             ))}
           </tbody>
