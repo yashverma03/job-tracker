@@ -13,8 +13,7 @@
   "default_resume_only_domains": [
     "wellfound.com"
   ],
-  "file_name_pattern": "{{name_slug}}_Resume_{{job_id}}.pdf",
-  "pdf_title": "{{name}} Resume",
+  "file_name_prefix": "Jane_Doe_Resume",
   "page": {
     "size": "A4",
     "margin_inches": 0.45,
@@ -137,10 +136,6 @@
     "links.GFG",
     "links.LeetCode"
   ],
-  "row_formats": {
-    "experience": "{{title}} | {{company}}",
-    "education": "{{degree}}, {{institution}}"
-  },
   "sections": [
     {
       "type": "summary",

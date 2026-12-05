@@ -93,11 +93,11 @@ cp resume-config.example.json resume-config.json
 | `scrapers.json` | Which scrapers run (`enabled`), the company names each one covers (`company_names`, including aliases, so LinkedIn/Wellfound skip those companies), and each scraper's search `filters`. |
 | `job-filters.json` | Title words and location substrings applied to every scraper's jobs (`excluded_title_words`, `allowed_location_substrings`). |
 | `messages.json` | The short referral, long referral and email templates. |
-| `resume-config.json` | Resume length limits, page size and margins, fonts, colours, contact line order, section order and headings, PDF file name. |
+| `resume-config.json` | Resume length limits, page size and margins, fonts, colours, contact line order, section order and headings, PDF file name prefix (the job ID is appended). |
 
 - If a file is missing, is not valid JSON or fails the schema check, any request or task that needs it fails with a message listing every problem.
 - Multi-line text is an array of lines (`"lines": [...]`), one item per line; use `""` for a blank line.
-- `{{name}}` placeholders are filled in at runtime. In `scrapers.json`, `{{profile.<field>}}` takes a value from `resume-input.json` (e.g. `{{profile.years_of_experience}}`). Message templates can use the contact fields, `{{skills_summary}}`, `{{links.<label>}}` and the job values the default templates already use.
+- `{{name}}` placeholders are filled in at runtime. In `scrapers.json`, `{{profile.<field>}}` takes a value from `resume-input.json` (used for Wellfound's `years_experience_min` / `years_experience_max`). Message templates can use the contact fields, `{{skills_summary}}`, `{{links.<label>}}` and the job values the default templates already use.
 - City preferences exist twice: `allowed_location_substrings` in `job-filters.json` (all scrapers) and per-scraper city/office IDs (e.g. Barclays, Cisco, Expedia, Goldman Sachs, Bloomberg, UBS). Update both.
 - Fonts: the default `resume-config.json` points at Linux font files (`fonts-crosextra-caladea`, `fonts-crosextra-carlito`, `fonts-liberation`). Change the paths if your fonts live elsewhere.
 - Desktop notifications use `zenity`; without it they are skipped with a warning.

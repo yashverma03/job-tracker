@@ -588,7 +588,7 @@
     ],
     "filters": {
       "search": "software",
-      "experience_years": "{{profile.years_of_experience}}"
+      "experience_years": 3
     }
   },
   {

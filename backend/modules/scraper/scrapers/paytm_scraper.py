@@ -1,4 +1,4 @@
-from modules.app_config.types.config_types import StrictConfigModel, WholeNumber
+from modules.app_config.types.config_types import StrictConfigModel
 from modules.scraper.base.ripplehire_scraper import RippleHireScraper
 from modules.scraper.enums.scraper_name import ScraperName
 from modules.scraper.scrapers.registry import register_scraper
@@ -11,7 +11,7 @@ COMPANY_NAME = 'Paytm'
 
 class PaytmFilters(StrictConfigModel):
     search: str
-    experience_years: WholeNumber
+    experience_years: int
 
 
 @register_scraper

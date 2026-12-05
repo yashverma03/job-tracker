@@ -16,7 +16,6 @@ from reportlab.platypus import HRFlowable, Paragraph, SimpleDocTemplate, Spacer,
 from common.exceptions.api_exceptions import ApiError
 from modules.app_config.services.config_service import RESUME_CONFIG_FILE, get_resume_config
 from modules.app_config.types.config_types import ParagraphStyleSettings, ResumeConfig
-from modules.app_config.utils.template_renderer import render_template
 from modules.resume.types.resume_types import ResumeContent, ResumeInput
 
 PAGE_SIZES = {'A4': A4, 'LETTER': LETTER}
@@ -159,9 +158,7 @@ class _ResumeStoryBuilder:
         story = []
         entries = list(zip(self.resume_input.experience, self.content.experience_bullets))
         for i, (entry, bullets) in enumerate(entries):
-            title = render_template(
-                self.config.row_formats.experience, {'title': entry.title, 'company': entry.company}
-            )
+            title = f'{entry.title} | {entry.company}'
             story.append(_two_column_row(title, entry.duration, self.styles.role, self.styles.date, self.usable_width))
             story.append(Spacer(1, 3))
             story += [self._bullet(_render_bullet(bullet)) for bullet in bullets]
@@ -178,9 +175,7 @@ class _ResumeStoryBuilder:
     def _education(self) -> list:
         story = []
         for edu in self.resume_input.education:
-            title = render_template(
-                self.config.row_formats.education, {'degree': edu.degree, 'institution': edu.institution}
-            )
+            title = f'{edu.degree}, {edu.institution}'
             story.append(_two_column_row(title, edu.years, self.styles.body, self.styles.date, self.usable_width))
         return story
 
@@ -203,7 +198,7 @@ def render_resume_pdf(resume_input: ResumeInput, content: ResumeContent, output_
         rightMargin=margin,
         topMargin=margin,
         bottomMargin=margin,
-        title=render_template(config.pdf_title, {'name': resume_input.contact.name}),
+        title=f'{resume_input.contact.name} Resume',
         author=resume_input.contact.name,
     )
     # SimpleDocTemplate's default Frame adds 6pt of padding on each side beyond leftMargin/rightMargin;

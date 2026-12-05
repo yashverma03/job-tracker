@@ -9,7 +9,6 @@ from common.exceptions.api_exceptions import ApiError
 from common.utils.env import get_env
 from modules.ai.utils.ai_log import log_ai_call
 from modules.app_config.services.config_service import get_resume_config, get_resume_input
-from modules.app_config.utils.template_renderer import render_template
 from modules.jobs.enums.job_status import JobStatus
 from modules.jobs.models import Job
 from modules.jobs.services.job_service import list_jobs
@@ -24,9 +23,8 @@ RESUME_GENERATION_SKILL_COMMAND = '/job-resume-generation'
 MAX_ELIGIBLE_JOBS = 10000
 
 
-def _resume_filename(resume_input: ResumeInput, job_id: int) -> str:
-    name_slug = '_'.join(word.capitalize() for word in resume_input.contact.name.split())
-    return render_template(get_resume_config().file_name_pattern, {'name_slug': name_slug, 'job_id': job_id})
+def _resume_filename(job_id: int) -> str:
+    return f'{get_resume_config().file_name_prefix}_{job_id}.pdf'
 
 
 def _eligible_job_count() -> int:
@@ -75,7 +73,7 @@ def process_job(job: Job, resume_input: ResumeInput, output_dir: str) -> ResumeG
         _mark_resume_generated(job)
         return ResumeGenerationOutcome(job_id=job.pk, reason='Platform does not accept custom resumes; skipped.')
 
-    file_path = os.path.join(output_dir, _resume_filename(resume_input, job.pk))
+    file_path = os.path.join(output_dir, _resume_filename(job.pk))
 
     if len(clean_job_description(job.description or '')) < get_resume_config().min_job_description_length:
         os.makedirs(output_dir, exist_ok=True)
@@ -158,6 +156,5 @@ def render_resume_pdf_for_job(job_id: int) -> ResumeGenerationOutcome:
 
 
 def get_resume_file_path(job_id: int) -> str:
-    resume_input = get_resume_input()
     output_dir = get_env('RESUME_OUTPUT_DIR')
-    return os.path.join(output_dir, _resume_filename(resume_input, job_id))
+    return os.path.join(output_dir, _resume_filename(job_id))

@@ -138,11 +138,6 @@ class ResumeTheme(StrictConfigModel):
     bullet_char: str
 
 
-class ResumeRowFormats(StrictConfigModel):
-    experience: str
-    education: str
-
-
 class ResumeSection(StrictConfigModel):
     type: Literal['summary', 'experience', 'skills', 'certifications', 'education']
     heading: str
@@ -153,11 +148,9 @@ class ResumeConfig(StrictConfigModel):
     limits: ResumeLimits
     min_job_description_length: int
     default_resume_only_domains: list[str]
-    file_name_pattern: str
-    pdf_title: str
+    file_name_prefix: str
     page: ResumePageSettings
     fonts: dict[str, FontFiles]
     theme: ResumeTheme
     contact_line: list[str]
-    row_formats: ResumeRowFormats
     sections: list[ResumeSection]
