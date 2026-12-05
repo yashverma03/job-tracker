@@ -10,6 +10,7 @@ import { ScraperSelectModal } from './ScraperSelectModal';
 import { useJobMutations } from '../hooks/useJobMutations';
 import { useJobsQuery } from '../hooks/useJobsQuery';
 import { useJobStatsQuery } from '../hooks/useJobStatsQuery';
+import { NO_REFERRAL_MODE_STATUSES } from '../constants/job.constants';
 import {
   buildSearchParams,
   parseFiltersFromSearchParams,
@@ -118,6 +119,8 @@ export function JobsPage() {
     delete next.referralStatus;
     if (newMode === 'apply') {
       next.status = ['To Apply'];
+    } else if (newMode === 'no-referral') {
+      next.status = NO_REFERRAL_MODE_STATUSES;
     } else if (newMode === 'referral') {
       next.referralStatus = ['Referral required'];
     }

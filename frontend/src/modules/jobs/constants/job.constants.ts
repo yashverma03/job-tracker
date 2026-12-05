@@ -1,3 +1,5 @@
+import type { JobStatus } from '../types/job.types';
+
 export const JOB_STATUS_OPTIONS = [
   'To Apply',
   'Applied',
@@ -17,6 +19,8 @@ export const JOB_REFERRAL_STATUS_OPTIONS = [
   'Referral got',
   'Other',
 ] as const;
+
+export const NO_REFERRAL_MODE_STATUSES: JobStatus[] = ['Pending', 'To Apply'];
 
 export const DEFAULT_JOB_STATUS = JOB_STATUS_OPTIONS[0];
 export const DEFAULT_JOB_REFERRAL_STATUS = JOB_REFERRAL_STATUS_OPTIONS[0];

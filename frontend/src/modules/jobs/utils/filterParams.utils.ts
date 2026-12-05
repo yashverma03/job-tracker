@@ -1,9 +1,9 @@
 import { DEFAULT_PAGE_SIZE } from '../../../common/constants/pagination.constants';
+import { NO_REFERRAL_MODE_STATUSES } from '../constants/job.constants';
 import type { JobListQueryParams } from '../interfaces/job.interfaces';
 import type { JobReferralStatus, JobStatus, JobsViewMode } from '../types/job.types';
 
-const DEFAULT_MODE: JobsViewMode = 'apply';
-const DEFAULT_APPLY_STATUS: JobStatus[] = ['To Apply'];
+const DEFAULT_MODE: JobsViewMode = 'no-referral';
 
 export function parseFiltersFromSearchParams(
   searchParams: URLSearchParams,
@@ -16,16 +16,15 @@ export function parseFiltersFromSearchParams(
   const page = Number(searchParams.get('page'));
   const limit = Number(searchParams.get('limit'));
 
-  const isInitialApplyView =
-    !searchParams.has('mode') && DEFAULT_MODE === 'apply' && !status.length;
+  const isInitialView = !searchParams.has('mode') && !status.length;
 
   return {
     page: Number.isFinite(page) && page > 0 ? page : 1,
     limit: Number.isFinite(limit) && limit > 0 ? limit : DEFAULT_PAGE_SIZE,
     status: status.length
       ? (status as JobStatus[])
-      : isInitialApplyView
-        ? DEFAULT_APPLY_STATUS
+      : isInitialView
+        ? NO_REFERRAL_MODE_STATUSES
         : undefined,
     referralStatus: referralStatus.length
       ? (referralStatus as JobReferralStatus[])
@@ -40,7 +39,14 @@ export function parseModeFromSearchParams(
   searchParams: URLSearchParams,
 ): JobsViewMode {
   const mode = searchParams.get('mode');
-  if (mode === 'apply' || mode === 'referral' || mode === 'all') return mode;
+  if (
+    mode === 'apply' ||
+    mode === 'no-referral' ||
+    mode === 'referral' ||
+    mode === 'all'
+  ) {
+    return mode;
+  }
   return DEFAULT_MODE;
 }
 

@@ -6,7 +6,7 @@ import type {
 export type JobStatus = (typeof JOB_STATUS_OPTIONS)[number];
 export type JobReferralStatus = (typeof JOB_REFERRAL_STATUS_OPTIONS)[number];
 
-export type JobsViewMode = 'all' | 'apply' | 'referral';
+export type JobsViewMode = 'all' | 'apply' | 'no-referral' | 'referral';
 
 export interface Job {
   id: number;

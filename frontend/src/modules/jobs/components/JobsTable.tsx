@@ -36,7 +36,6 @@ const COLUMNS: Column[] = [
   { key: 'officialId', label: 'Official ID', width: 110 },
   { key: 'description', label: 'Description', truncate: true, width: 95 },
   { key: 'location', label: 'Location', width: 100 },
-  { key: 'analysis', label: 'Analysis', truncate: true, width: 80 },
 ];
 
 function buildResumeFileUrl(jobId: number): string {
@@ -48,7 +47,7 @@ const ACTIONS_COLUMN_WIDTH = 136;
 const ID_COLUMN_WIDTH = 70;
 const DATE_COLUMN_WIDTH = 110;
 const DATE_FORMAT = 'DD MMM YYYY';
-const STATUS_COLUMN_WIDTH = 170;
+const STATUS_COLUMN_WIDTH = 140;
 const REFERRAL_STATUS_COLUMN_WIDTH = 180;
 const RESUME_GENERATED_COLUMN_WIDTH = 90;
 const MESSAGES_COLUMN_WIDTH = 224;
@@ -71,8 +70,8 @@ export function JobsTable({
   mode,
 }: JobsTableProps) {
   const showStatusColumn = mode !== 'referral';
-  const showReferralColumn = mode !== 'apply';
-  const showMessagesColumn = mode !== 'apply';
+  const showReferralColumn = mode === 'all' || mode === 'referral';
+  const showMessagesColumn = mode === 'all' || mode === 'referral';
   const { copy } = useClipboard();
   const { updateMutation, buildResumeMutation } = useJobMutations();
 
@@ -257,27 +256,14 @@ export function JobsTable({
                     className={styles.cellTruncate}
                     style={{ width: STATUS_COLUMN_WIDTH }}
                   >
-                    <div className={styles.statusCellInner}>
-                      <Dropdown
-                        label="Status"
-                        hideLabel
-                        value={job.status}
-                        onChange={(value) => handleStatusChange(job, value)}
-                        options={STATUS_DROPDOWN_OPTIONS}
-                        highlighted={job.status === 'To Apply'}
-                      />
-                      {job.status === 'To Apply' ? (
-                        <button
-                          type="button"
-                          className={styles.quickActionButton}
-                          onClick={() => handleStatusChange(job, 'Applied')}
-                          title="Mark as Applied"
-                          aria-label="Mark as Applied"
-                        >
-                          <CheckCheck size={14} />
-                        </button>
-                      ) : null}
-                    </div>
+                    <Dropdown
+                      label="Status"
+                      hideLabel
+                      value={job.status}
+                      onChange={(value) => handleStatusChange(job, value)}
+                      options={STATUS_DROPDOWN_OPTIONS}
+                      highlighted={job.status === 'To Apply'}
+                    />
                   </td>
                 )}
                 {showReferralColumn && (
