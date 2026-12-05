@@ -11,7 +11,9 @@ from common.utils.duration import format_duration
 from common.utils.env import get_env_int
 from common.utils.notification_manager import NotificationManager
 from modules.ai_scoring.services.job_scoring_service import trigger_job_scoring
+from modules.app_config.services.config_service import get_enabled_scraper_settings
 from modules.scraper.base.base_scraper import BaseScraper
+from modules.scraper.enums.scraper_name import ScraperName
 from modules.scraper.scrapers.registry import get_enabled_scrapers
 from modules.scraper.services import scraper_run_service
 from modules.scraper.types import ScraperRunOutcome
@@ -210,12 +212,18 @@ def _notify_pipeline_summary(outcomes: list[ScraperRunOutcome], duration_seconds
     )
 
 
+def get_enabled_scraper_options() -> list[dict]:
+    """`{value, label}` of every scraper enabled in scrapers.json, in `ScraperName` order."""
+    enabled_values = {settings.name.value for settings in get_enabled_scraper_settings()}
+    return [{'value': value, 'label': label} for value, label in ScraperName.choices if value in enabled_values]
+
+
 def trigger_scraper_pipeline(
     scraper_names: list[str] | None = None, init_only: bool = False, run_scoring: bool = False
 ) -> dict:
     """`scraper_names`, if given, restricts the run to just those scrapers (matched
-    against `ScraperName` values) - None/omitted runs every registered scraper, same as
-    before this parameter existed.
+    against `ScraperName` values) - None/omitted runs every scraper enabled in
+    scrapers.json.
 
     `init_only` restricts triggering to once per day overall: if a scraper pipeline run
     already exists for today, the call is a no-op. Intended for the daily cron trigger,

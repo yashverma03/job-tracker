@@ -168,5 +168,9 @@ db.sqlite3-journal
 .ruff_cache/
 staticfiles/
 
-# Resume generation — real personal data, keep only the example checked in
+# Per-user config and resume data — real personal data, keep only the examples checked in
 /data/resume-input.json
+/data/scrapers.json
+/data/job-filters.json
+/data/messages.json
+/data/resume-config.json

@@ -80,6 +80,10 @@ class NatwestScraper(ApiScraper):
         return ScraperName.NATWEST
 
     @property
+    def company_name(self) -> str:
+        return COMPANY_NAME
+
+    @property
     def page_size(self) -> int:
         return PAGE_SIZE
 

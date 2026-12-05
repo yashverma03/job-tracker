@@ -1,3 +1,4 @@
+from modules.app_config.types.config_types import StrictConfigModel
 from modules.jobs.utils.url_cleaner import clean_job_url
 from modules.scraper.base.api_scraper import ApiScraper
 from modules.scraper.enums.scraper_name import ScraperName
@@ -11,24 +12,27 @@ JOB_URL_TEMPLATE = 'https://apply.careers.microsoft.com/careers/job/{position_id
 COMPANY_NAME = 'Microsoft'
 PAGE_SIZE = 10
 
-DEFAULT_SEARCH_FILTERS = {
-    'domain': 'microsoft.com',
-    'query': '',
-    'location': 'India',
-    'sort_by': 'timestamp',
-    'filter_include_remote': '1',
-    'filter_career_discipline': 'Software Engineering',
-    'filter_employment_type': 'full-time',
-    'filter_roletype': 'individual contributor',
-    'filter_profession': 'software engineering',
-}
+
+class MicrosoftFilters(StrictConfigModel):
+    query: str
+    filter_include_remote: str
+    filter_career_discipline: str
+    filter_employment_type: str
+    filter_roletype: str
+    filter_profession: str
 
 
 @register_scraper
 class MicrosoftScraper(ApiScraper):
+    filters_model = MicrosoftFilters
+
     @property
     def name(self) -> ScraperName:
         return ScraperName.MICROSOFT
+
+    @property
+    def company_name(self) -> str:
+        return COMPANY_NAME
 
     @property
     def page_size(self) -> int:
@@ -43,7 +47,19 @@ class MicrosoftScraper(ApiScraper):
         return DETAIL_URL
 
     def build_list_params(self, start: int) -> dict:
-        return {**DEFAULT_SEARCH_FILTERS, 'start': start}
+        filters = self.filters
+        return {
+            'domain': 'microsoft.com',
+            'query': filters.query,
+            'location': 'India',
+            'sort_by': 'timestamp',
+            'filter_include_remote': filters.filter_include_remote,
+            'filter_career_discipline': filters.filter_career_discipline,
+            'filter_employment_type': filters.filter_employment_type,
+            'filter_roletype': filters.filter_roletype,
+            'filter_profession': filters.filter_profession,
+            'start': start,
+        }
 
     def parse_list_items(self, response_json: dict) -> list[dict]:
         return response_json.get('data', {}).get('positions', [])

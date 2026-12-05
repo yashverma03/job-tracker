@@ -2,14 +2,32 @@
   "contact": {
     "name": "Jane Doe",
     "title": "Software Engineer at Example Corp",
-    "portfolio_url": "https://example.com",
+    "message_intro": "I'm a Software Engineer at Example Corp with experience building scalable backend services, internal tools, and distributed systems.",
     "resume_url": "https://example.com/resume",
     "email": "jane.doe@example.com",
     "phone": "1234567890",
-    "linkedin_url": "https://linkedin.com/in/janedoe",
-    "github_url": "https://github.com/janedoe",
-    "gfg_url": "https://geeksforgeeks.org/user/janedoe",
-    "leetcode_url": "https://leetcode.com/janedoe"
+    "links": [
+      {
+        "label": "Portfolio",
+        "url": "https://example.com"
+      },
+      {
+        "label": "LinkedIn",
+        "url": "https://linkedin.com/in/janedoe"
+      },
+      {
+        "label": "GitHub",
+        "url": "https://github.com/janedoe"
+      },
+      {
+        "label": "GFG",
+        "url": "https://geeksforgeeks.org/user/janedoe"
+      },
+      {
+        "label": "LeetCode",
+        "url": "https://leetcode.com/janedoe"
+      }
+    ]
   },
   "years_of_experience": 3,
   "min_experience_years": 1,

@@ -1,4 +1,4 @@
-from modules.scraper.base.workday_scraper import WorkdayScraper
+from modules.scraper.base.workday_scraper import INDIA_COUNTRY_FACET_ID, WorkdayScraper
 from modules.scraper.enums.scraper_name import ScraperName
 from modules.scraper.scrapers.registry import register_scraper
 
@@ -6,10 +6,6 @@ WORKDAY_HOST = 'cloudera.wd5.myworkdayjobs.com'
 TENANT = 'cloudera'
 SITE = 'External_Career'
 COMPANY_NAME = 'Cloudera'
-
-APPLIED_FACETS = {
-    'locationCountry': ['c4f78be1a8f14da0ab49ce1162348a5e'],  # India
-}
 
 
 @register_scraper
@@ -36,4 +32,4 @@ class ClouderaScraper(WorkdayScraper):
 
     @property
     def applied_facets(self) -> dict:
-        return APPLIED_FACETS
+        return {**self.configured_facets, 'locationCountry': [INDIA_COUNTRY_FACET_ID]}

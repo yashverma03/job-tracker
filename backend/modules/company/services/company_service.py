@@ -1,7 +1,9 @@
 import calendar
+from functools import cache
 
 from django.utils import timezone
 
+from modules.app_config.services.config_service import get_enabled_scraper_settings
 from modules.company.enums.company_type import CompanyType
 from modules.company.models import Company
 from modules.company.utils import normalize_company_name
@@ -71,13 +73,24 @@ def is_in_cooling_period(name: str | None) -> bool:
     )
 
 
+@cache
+def _company_names_by_enabled_scraper() -> dict[str, frozenset[str]]:
+    return {
+        settings.name.value: frozenset(normalize_company_name(name) for name in settings.company_names)
+        for settings in get_enabled_scraper_settings()
+    }
+
+
 def is_covered_by_other_scraper(name: str | None, current_scraper_name: str | None) -> bool:
-    """True when `name` belongs to a company that already has its own dedicated
-    scraper, so an aggregator scraper (LinkedIn, Wellfound, ...) picking up the same
-    company's listings would just create duplicates. Doesn't apply when the company's
-    dedicated scraper is the one currently running - e.g. the Microsoft scraper must
-    still be able to insert Microsoft jobs."""
-    company = _get_company_by_name(name)
-    if company is None or not company.has_scraper:
+    """True when `name` is one of the `company_names` of an enabled dedicated scraper
+    (scrapers.json), so an aggregator scraper (LinkedIn, Wellfound, ...) picking up the
+    same company's listings would just create duplicates. Doesn't apply to the scraper
+    currently running - e.g. the Microsoft scraper must still be able to insert
+    Microsoft jobs."""
+    normalized_name = normalize_company_name(name)
+    if not normalized_name:
         return False
-    return normalize_company_name(name) != normalize_company_name(current_scraper_name)
+    return any(
+        scraper_name != current_scraper_name and normalized_name in company_names
+        for scraper_name, company_names in _company_names_by_enabled_scraper().items()
+    )

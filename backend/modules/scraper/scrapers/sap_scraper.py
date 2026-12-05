@@ -1,14 +1,20 @@
+from modules.app_config.types.config_types import StrictConfigModel
 from modules.scraper.base.happydance_scraper import HappydanceScraper
 from modules.scraper.enums.scraper_name import ScraperName
 from modules.scraper.scrapers.registry import register_scraper
 
 HOST = 'jobs.sap.com'
 COMPANY_NAME = 'SAP'
-SEARCH_PARAMS = {'team': ['Engineering', 'Information Technology'], 'country': ['India']}
+
+
+class SapFilters(StrictConfigModel):
+    teams: list[str]
 
 
 @register_scraper
 class SAPScraper(HappydanceScraper):
+    filters_model = SapFilters
+
     @property
     def name(self) -> ScraperName:
         return ScraperName.SAP
@@ -23,4 +29,4 @@ class SAPScraper(HappydanceScraper):
 
     @property
     def search_params(self) -> dict:
-        return SEARCH_PARAMS
+        return {'team': self.filters.teams, 'country': ['India']}

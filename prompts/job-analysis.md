@@ -1,166 +1,106 @@
-# Job Search Funnel & Platform Analysis — Prompt
+# Job Search Analysis — Prompt
 
-Use this prompt with a job application tracker CSV (in the format described below) to get a full funnel, referral, and platform breakdown.
+Run a job search analysis for a given date range, reading the data directly from the local database, and produce a short, to-the-point markdown report.
+
+**Input:** only a date range (`<start_date>` to `<end_date>`, inclusive). No file or CSV is given; all data comes from the `jobs` table.
 
 ---
 
-## 0. Input Data
+## 1. Data Access (read-only)
 
-File: a job application tracker CSV, with the following columns:
+- Read from the local Postgres database (`job_tracker`, table `jobs`). Connection details are in `backend/.env` (`POSTGRES_*`). The database runs in the `job-tracker-postgres` Docker container, e.g.:
+  ```bash
+  docker exec -e PGOPTIONS='-c default_transaction_read_only=on' job-tracker-postgres \
+    psql -U postgres -d job_tracker -c "<SELECT query>"
+  ```
+- **Read-only queries only.** Run `SELECT` statements only. Never run `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`, DDL (`CREATE`/`ALTER`/`DROP`) or anything else that changes data or schema.
+
+Relevant columns of `jobs`:
+
 | Column | Description |
 |---|---|
-| `id` | Row ID |
 | `url` | Job posting URL (used to derive the platform) |
-| `referral_status` | One of: `Not asking`, `Referral asked`, `Referral got`, `Referral required` |
-| `status` | One of: `Applied`, `To Apply`, `In Progress`, `Rejected`, `Other`, `Not considering`, `Duplicate`, `Pending` |
-| `company_name` | Often blank, especially for LinkedIn Easy Apply rows |
-| `title` | Job title, often blank |
-| `notes` | Free-text log of everything that happened after applying (screening calls, tests, interview rounds, HR calls, assignments, offers, rejections, remarks). Empty for most rows — only populated when something beyond "applied" happened |
-| `created_at` | Application date |
-
-**Important nuance:** `status` alone is NOT a reliable signal of progress — almost everything sits at `Applied` even when real progress happened, because progress is logged only in free-text `notes`. The presence of non-empty `notes` is the real signal that something happened after the application.
-
----
-
-## 1. Base Universe & Cleaning
-
-1. Compute **Total rows** in the file.
-2. Exclude rows where `status` is `Duplicate` → these are not real applications, remove entirely from all denominators.
-3. Exclude rows where `status` is `To Apply` or `Pending` → these were never actually submitted, so exclude from the "applied" denominator, but report their count separately (pipeline not yet actioned).
-4. **Applications Applied** = count of remaining rows where an application was actually submitted (i.e. `status` in `{Applied, In Progress, Rejected, Other, Not considering}` — basically everything except `Duplicate`, `To Apply`, `Pending`).
-5. Report the count excluded at each step so the math is auditable (Total → minus Duplicate → minus To Apply/Pending → Applications Applied).
+| `referral_status` | `Not asking`, `Referral asked`, `Referral got`, `Referral required` |
+| `status` | `Applied`, `In Progress`, `Rejected`, `Not considering`, `Other`, `To Apply`, `Pending`, `Duplicate`, `Not relevant` |
+| `company_name`, `title` | Often blank, especially for LinkedIn Easy Apply rows |
+| `notes` | Free-text log of what happened after applying (HR calls/messages, tests, interviews, offers, rejections, remarks) |
+| `created_at` | Application date. **The date range is always applied to this column** |
+| `updated_at` | Last update (used to spot ghosted leads) |
+| `deleted_at` | Soft-delete timestamp. Non-null means soft-deleted |
 
 ---
 
-## 2. Referral Analysis
+## 2. Filters (mandatory, applied to every stat)
 
-Using `referral_status` over the **Applications Applied** base from step 1:
+1. **Date range:** `DATE(created_at) BETWEEN '<start_date>' AND '<end_date>'`.
+2. **Soft-deleted rows are always excluded:** only rows where `deleted_at IS NULL` are ever counted.
+3. **Total pool (relevant applications)** = `status IN ('Applied', 'In Progress', 'Rejected', 'Not considering')`. All other statuses (`Other`, `Duplicate`, `To Apply`, `Pending`, `Not relevant`) are excluded from every stat.
 
-- **% asked for referral** = (`Referral asked` + `Referral got`) / Applications Applied × 100
-  - (i.e. any row where a referral was actively pursued, whether or not it succeeded)
-- **% referral obtained** = `Referral got` / Applications Applied × 100
-- **% referral required but not obtained** = `Referral required` / Applications Applied × 100
-- **% not asking** = `Not asking` / Applications Applied × 100
-- **Referral success rate** = `Referral got` / (`Referral asked` + `Referral got`) × 100 (of the ones actively pursued, what fraction converted)
-
-Report as a table with counts and percentages for all four `referral_status` values.
-
----
-
-## 3. Overall Progress / Response Rate
-
-- **Any progress made** = rows where `notes` is non-empty (i.e., something happened beyond just submitting the application), OR `status` is one of `In Progress`, `Rejected`, `Other`, `Not considering` (since these statuses themselves imply an outcome was reached even without notes).
-- **% got some response/progress** = Any progress made / Applications Applied × 100
-- **% no response at all** (pure silence — status stuck at `Applied`, notes empty) = 100 − above
-
-This is the single most important top-line "conversion" number: out of everything applied to, what fraction moved even one step forward (screening call, test, interview, HR reach-out, rejection communicated, etc.) versus total silence.
+```sql
+SELECT id, url, referral_status, status, company_name, title, notes, created_at, updated_at
+FROM jobs
+WHERE DATE(created_at) BETWEEN '<start_date>' AND '<end_date>'
+  AND deleted_at IS NULL
+  AND status IN ('Applied', 'In Progress', 'Rejected', 'Not considering');
+```
 
 ---
 
-## 4. Funnel Stage Classification (parse the `notes` column)
+## 3. Applications & Callbacks
 
-For every row with non-empty `notes`, classify which stage(s) it reached by scanning the free text for these patterns (case-insensitive). A single row can hit multiple stages — track the **furthest/highest stage reached** per row, but also count how many rows *ever* mention each stage (some rows go straight to a later stage without an explicit HR call mention).
-
-Define this stage ladder, from earliest to latest:
-
-1. **HR Outreach / Screening Call** — keywords: `HR called`, `HR messaged`, `HR emailed`, `HR reached out`, `screening call`, `screening`
-2. **Online Test / Assessment** — keywords: `test given`, `test link`, `assignment got`, `assignment`, `MCQs`, `AI interview` (treat "AI interview" as an automated screening test unless notes clarify it was a real interview)
-3. **Interview Round(s)** — keywords: `interview round`, `interview given`, `tech interview`, `technical interview`, `LLD`, `DSA` (in interview context, not test context)
-4. **Offer Stage** — keywords: `offer letter`, `offering`, `LPA` (compensation numbers mentioned), `offer`
-5. **Rejected / Not Proceeding** — keywords: `not considering`, `not proceeding`, `rejected`, `did not clear`, or explicit `Rejected`/`Not considering` in `status`
-6. **Self-withdrawn** — cases where the note shows *I* declined (e.g. "not doing assignment", "I rejected [the offer]") — track separately from company-side rejection, since this is a different signal (my choice vs. their rejection)
-
-For each stage, compute:
-- **Count of applications that reached at least this stage**
-- **% of Applications Applied that reached at least this stage**
-- **Stage-to-stage conversion %** (e.g. of those who got a screening call, what % moved to test/interview; of those who tested, what % got an interview; of those interviewed, what % got an offer)
-
-Present this as a funnel table, e.g.:
-
-| Stage | Count | % of Total Applied | % Converted from Previous Stage |
-|---|---|---|---|
-| Applied | X | 100% | — |
-| HR Outreach / Screening Call | X | X% | X% |
-| Test / Assignment | X | X% | X% |
-| Interview Round(s) | X | X% | X% |
-| Offer Received | X | X% | X% |
-
-Also report:
-- **Total offers received** (count and list, with company name if available and whether accepted, rejected by me, or still pending)
-- **Total rejections** (company-side) as % of Applications Applied
+- **Total applications** = size of the total pool.
+- **Callback** = any activity from the company after applying: HR called or messaged, screening, test or assignment, interview, or offer.
+- **Total callbacks** = pool rows whose `status` is not `Applied` (`In Progress`, `Rejected`, `Not considering`).
+- **Callback rate** = Total callbacks / Total applications.
+- Flag (do not count) any `Applied` rows with non-empty `notes`, so their status can be fixed.
 
 ---
 
-## 5. Company-Level Callback List
+## 4. Callback Stage Breakdown (from `notes` of callback rows)
 
-Produce a list of **every company name where any callback/progress occurred** (i.e. non-empty `notes`, or `status` in `In Progress`/`Rejected`/`Other`/`Not considering`), showing:
-- Company name (pull from `company_name` column; if blank, note "Not captured — LinkedIn Easy Apply" or similar, and if inferable from context in `notes`, extract it from there instead)
-- Highest stage reached (per the ladder in Section 4)
-- Final outcome (Offer / Rejected / Ghosted after progress / Self-withdrawn / In Progress-ongoing)
+Classify each callback by the **furthest stage** it reached (judge by meaning, not exact keywords):
 
-Sort this list by how far it progressed (offers first, then interviews, then tests, then screening-only).
+1. **HR / screening** — HR called, messaged or emailed; screening call or questions; shortlist email
+2. **Test / assignment** — test, assignment, MCQs, online assessment, AI interview/screening
+3. **Interview** — interview round attended, scheduled or invited
+4. **Offer** — offer letter, role offered, compensation agreed
 
----
-
-## 6. Platform Breakdown
-
-Derive the **platform** for every row from the `url` column (extract the domain), using these groupings:
-
-| Platform Category | Domain match |
-|---|---|
-| LinkedIn | `linkedin.com` |
-| Wellfound | `wellfound.com` |
-| Hirist | `hirist.tech` |
-| Instahyre | `instahyre.com` |
-| Cutshort | `cutshort.io` |
-| Company Career Page / ATS (direct) | everything else — e.g. `myworkdayjobs.com`, `eightfold.ai`, `greenhouse.io`, `oraclecloud.com`, individual company career domains (`careers.*`, `jobs.*`) — group these together as "Direct/Company ATS" but also break out the top individual companies by name |
-
-For each platform category, compute:
-- **Applications Applied** (count + % of total applied)
-- **% asked for referral** (Section 2 logic, scoped to this platform)
-- **% referral got**
-- **% any progress made** (Section 3 logic, scoped to this platform)
-- **% reached interview stage or beyond**
-- **% offers received**
-- **Best-performing platform** = the one with the highest "any progress made" or "offer" rate (call this out explicitly, and separately call out the highest-volume platform, since volume ≠ conversion)
-
-Present as one comparison table, one row per platform, sorted by application volume, with a written 2-3 line takeaway on which platform is actually converting vs. which is just high-volume/low-yield.
+Callbacks with empty `notes` go in an **Unknown** row. Also note each callback's outcome: rejected (company-side), self-withdrawn, ghosted (`In Progress` with no update for 30+ days), or in progress.
 
 ---
 
-## 7. What's Working vs. What's Not (synthesis)
+## 5. Referrals & Platforms
 
-Based on all of the above, write a short synthesis section covering:
-- Which platform(s) yield the best conversion (screening calls / interviews / offers) relative to volume
-- Whether asking for a referral correlates with better progress (compare "any progress made %" for referral-asked/got rows vs. not-asking rows)
-- Common reasons for self-withdrawal or rejection, pulled from the qualitative remarks in `notes` (e.g. compensation mismatch, work-life balance concerns, tech stack mismatch, role scope mismatch)
-- Any patterns in job titles/roles/companies that convert better (if enough data)
-- 3-5 concrete, actionable recommendations for the next phase of the job search
+- **Referrals:** % asked (`Referral asked` + `Referral got`), % obtained, and callback rate with vs. without a referral request. Note when referral requests were made (first and last date), so periods are compared fairly.
+- **Platforms** (from the `url` domain): LinkedIn (`linkedin.com`), Wellfound (`wellfound.com`), Hirist (`hirist.tech`), Instahyre (`instahyre.com`), Cutshort (`cutshort.io`), and Direct / Company ATS (everything else). Per platform: applications, callbacks, callback rate, interviews, offers.
 
 ---
 
-## 8. Final Analysis, Suggestions & Summary
+## 6. Report Format
 
-A closing section, separate from and more actionable than the Section 7 synthesis, that pulls everything together into something directly usable to improve job-hunting strategy going forward:
-- **What's working**: the specific platforms, application patterns (e.g. referrals, role types, company types), and behaviors that are correlated with progress/offers — call out the ones worth doubling down on
-- **What's not working**: platforms, patterns, or habits correlated with silence/rejection/self-withdrawal — call out the ones worth cutting back on or changing
-- **Root causes**: for the biggest drop-off point in the funnel (e.g. screening→interview, or interview→offer), a short hypothesis on why, grounded in the qualitative remarks in `notes`
-- **Concrete next-steps**: a prioritized list (most impactful first) of specific changes to make — e.g. which platforms to prioritize/deprioritize, whether to ask for referrals more consistently, which role types or company types to target or avoid, any resume/interview-prep gaps suggested by the remarks
-- **One-paragraph summary**: a tight, plain-language wrap-up of the overall state of the job search and the single highest-leverage change to make next
+Save the report as `job-analysis-<start_date>-to-<end_date>.md` in the workspace `plans/` folder. Keep it short and to the point: tables and bullets, no long prose, main findings only. Sections, numbered from 1:
 
----
+1. **Scope** — date range and filters in 2-3 bullets (soft-deleted rows excluded; only `Applied`, `In Progress`, `Rejected`, `Not considering` counted).
+2. **Summary** — one table:
 
-## 9. Output Format
+   | Metric | Value |
+   |---|---|
+   | Total applications | X |
+   | Total callbacks | X / X (X%) |
+   | Reached interview | X / X (X%) |
+   | Offers | X |
 
-Present the full analysis as:
-1. A short executive summary (5-6 bullet points with the headline numbers)
-2. The cleaning/base-universe table (Section 1)
-3. The referral table (Section 2)
-4. The overall progress rate (Section 3)
-5. The funnel table with stage-to-stage conversion (Section 4)
-6. The company callback list (Section 5)
-7. The platform comparison table (Section 6)
-8. The synthesis section (Section 7)
-9. The final analysis, suggestions & summary (Section 8)
+3. **Callback breakdown** — one table, each callback counted once:
 
-Show all percentages to 1 decimal place. Show raw counts alongside every percentage (never a bare percentage with no denominator visible).
+   | Furthest stage | Count | % of callbacks | Companies |
+   |---|---|---|---|
+   | Offer | X | X% | ... |
+   | Interview | X | X% | ... |
+   | Test / assignment | X | X% | ... |
+   | HR / screening only | X | X% | ... |
+   | **Total** | **X** | 100% | |
+
+4. **Referrals & platforms** — one platform table plus 1-2 referral bullets.
+5. **Insights & next steps** — at most 5 bullets: what's working, what's not (with reasons from `notes`), and the top actions, including open leads to follow up on.
+
+Show percentages to 1 decimal place with the count and denominator visible (e.g. `22 / 634 (3.5%)`).

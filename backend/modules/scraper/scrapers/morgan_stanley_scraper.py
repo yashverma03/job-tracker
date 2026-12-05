@@ -1,4 +1,4 @@
-from modules.scraper.base.eightfold_scraper import EightfoldScraper
+from modules.scraper.base.eightfold_scraper import EightfoldFilters, EightfoldScraper
 from modules.scraper.enums.scraper_name import ScraperName
 from modules.scraper.scrapers.registry import register_scraper
 
@@ -6,15 +6,15 @@ COMPANY_NAME = 'Morgan Stanley'
 DOMAIN = 'morganstanley.com'
 HOST = 'morganstanley.eightfold.ai'
 
-EXTRA_FILTERS = {
-    'businessarea': ['technology', 'technology and operations'],
-    'pcsjoblevel': ['professional'],
-    'country': ['India', 'Singapore'],
-}
+
+class MorganStanleyFilters(EightfoldFilters):
+    extra_countries: list[str]
 
 
 @register_scraper
 class MorganStanleyScraper(EightfoldScraper):
+    filters_model = MorganStanleyFilters
+
     @property
     def name(self) -> ScraperName:
         return ScraperName.MORGAN_STANLEY
@@ -41,4 +41,4 @@ class MorganStanleyScraper(EightfoldScraper):
 
     @property
     def extra_filters(self) -> dict[str, list[str]]:
-        return EXTRA_FILTERS
+        return {**self.filters.extra_filters, 'country': ['India', *self.filters.extra_countries]}

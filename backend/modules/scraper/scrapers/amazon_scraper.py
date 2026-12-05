@@ -1,3 +1,4 @@
+from modules.app_config.types.config_types import StrictConfigModel
 from modules.jobs.utils.url_cleaner import clean_job_url
 from modules.scraper.base.api_scraper import ApiScraper
 from modules.scraper.enums.scraper_name import ScraperName
@@ -11,24 +12,28 @@ COMPANY_NAME = 'Amazon'
 # Server-side ceiling: larger `result_limit` values return no jobs
 PAGE_SIZE = 100
 
-DEFAULT_SEARCH_FILTERS = {
-    'category[]': 'software-development',
-    'normalized_country_code[]': 'IND',
-    'industry_experience[]': 'one_to_three_years',
-    'is_manager[]': '0',
-    'sort': 'relevant',
-    'base_query': 'software',
-    'loc_query': 'India',
-    'country': 'IND',
-}
+INDIA_COUNTRY_CODE = 'IND'
 DESCRIPTION_FIELDS = ('description', 'basic_qualifications', 'preferred_qualifications')
+
+
+class AmazonFilters(StrictConfigModel):
+    category: str
+    industry_experience: str
+    is_manager: str
+    base_query: str
 
 
 @register_scraper
 class AmazonScraper(ApiScraper):
+    filters_model = AmazonFilters
+
     @property
     def name(self) -> ScraperName:
         return ScraperName.AMAZON
+
+    @property
+    def company_name(self) -> str:
+        return COMPANY_NAME
 
     @property
     def page_size(self) -> int:
@@ -44,7 +49,19 @@ class AmazonScraper(ApiScraper):
         return LIST_URL
 
     def build_list_params(self, start: int) -> dict:
-        return {**DEFAULT_SEARCH_FILTERS, 'offset': start, 'result_limit': self.page_size}
+        filters = self.filters
+        return {
+            'category[]': filters.category,
+            'normalized_country_code[]': INDIA_COUNTRY_CODE,
+            'industry_experience[]': filters.industry_experience,
+            'is_manager[]': filters.is_manager,
+            'sort': 'relevant',
+            'base_query': filters.base_query,
+            'loc_query': 'India',
+            'country': INDIA_COUNTRY_CODE,
+            'offset': start,
+            'result_limit': self.page_size,
+        }
 
     def parse_list_items(self, response_json: dict) -> list[dict]:
         return response_json.get('jobs') or []

@@ -1,5 +1,6 @@
 from abc import abstractmethod
 
+from modules.app_config.types.config_types import StrictConfigModel
 from modules.jobs.utils.url_cleaner import clean_job_url
 from modules.scraper.base.api_scraper import ApiScraper
 from modules.scraper.types import ScraperJobData
@@ -7,6 +8,13 @@ from modules.scraper.utils.text_cleaner import clean_text
 
 PAGE_SIZE = 10
 DEFAULT_HOST = 'app.eightfold.ai'
+
+
+class EightfoldFilters(StrictConfigModel):
+    departments: list[str]
+    job_categories: list[str]
+    seniority_levels: list[str]
+    extra_filters: dict[str, list[str]]
 
 
 class EightfoldScraper(ApiScraper):
@@ -30,6 +38,8 @@ class EightfoldScraper(ApiScraper):
     routing id in the URL and `displayJobId`/`atsJobId` is the real requisition
     number), so `official_id` is `displayJobId`, left null if absent - never the
     routing id."""
+
+    filters_model = EightfoldFilters
 
     @property
     @abstractmethod
@@ -59,9 +69,9 @@ class EightfoldScraper(ApiScraper):
     def extra_filters(self) -> dict[str, list[str]]:
         """Any other `filter_<name>` facets a tenant uses (e.g. Morgan Stanley's
         `{'businessarea': [...], 'pcsjoblevel': [...], 'country': [...]}`), as
-        `{name: [values]}` - each is sent as a repeated `filter_<name>` param. Override
-        per tenant; empty means none."""
-        return {}
+        `{name: [values]}` - each is sent as a repeated `filter_<name>` param. Empty
+        means none."""
+        return self.filters.extra_filters
 
     @property
     def include_remote(self) -> bool:
@@ -70,23 +80,22 @@ class EightfoldScraper(ApiScraper):
     @property
     def departments(self) -> list[str]:
         """`filter_department` facet value(s) - verified live to narrow results
-        (e.g. 'Engineering'). Override per tenant; empty means unfiltered."""
-        return []
+        (e.g. 'Engineering'). Empty means unfiltered."""
+        return self.filters.departments
 
     @property
     def job_categories(self) -> list[str]:
         """`filter_job_category` facet value(s), used by tenants that categorize jobs
-        this way instead of `filter_department` (e.g. HP). Override per tenant; empty
-        means unfiltered."""
-        return []
+        this way instead of `filter_department` (e.g. HP). Empty means unfiltered."""
+        return self.filters.job_categories
 
     @property
     def seniority_levels(self) -> list[str]:
         """`filter_seniority` facet value(s) - verified live via this tenant's own
         `filterDef.smartFilters` options (e.g. '1'=Entry, '2'=Mid/Senior, '4'=VP).
-        Override per tenant since the numeric ids aren't guaranteed stable across
-        tenants; empty means unfiltered."""
-        return []
+        Set per tenant since the numeric ids aren't guaranteed stable across tenants;
+        empty means unfiltered."""
+        return self.filters.seniority_levels
 
     @property
     def page_size(self) -> int:

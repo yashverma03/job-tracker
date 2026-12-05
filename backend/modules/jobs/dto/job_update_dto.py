@@ -1,11 +1,11 @@
 from rest_framework import serializers
 
+from modules.app_config.services.config_service import get_resume_input
 from modules.jobs.dto.validators import validate_years_range
 from modules.jobs.enums.job_referral_status import JobReferralStatus
 from modules.jobs.enums.job_status import JobStatus
 from modules.jobs.models import Job
 from modules.resume.utils.resume_data_validator import validate_resume_data
-from modules.resume.utils.resume_input_loader import load_resume_input
 
 
 class ResumeDataDTO(serializers.Serializer):
@@ -62,7 +62,7 @@ class JobUpdateDTO(serializers.ModelSerializer):
         experience_bullets = [[bullet.strip() for bullet in bullets] for bullets in value['experience_bullets']]
         skills = [skill.strip() for skill in value['skills']]
 
-        errors = validate_resume_data(summary, experience_bullets, skills, load_resume_input())
+        errors = validate_resume_data(summary, experience_bullets, skills, get_resume_input())
         if errors:
             raise serializers.ValidationError(errors)
 

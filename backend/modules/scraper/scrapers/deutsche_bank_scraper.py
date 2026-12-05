@@ -1,5 +1,6 @@
 import re
 
+from modules.app_config.types.config_types import LabeledId, StrictConfigModel
 from modules.scraper.base.beesite_scraper import DEFAULT_MATCHED_OBJECT_FIELDS, BeesiteScraper
 from modules.scraper.enums.scraper_name import ScraperName
 from modules.scraper.scrapers.registry import register_scraper
@@ -9,21 +10,20 @@ COMPANY_NAME = 'Deutsche Bank'
 JOB_URL_TEMPLATE = 'https://careers.db.com/professionals/search-roles/#/professional/job/{position_id}'
 
 INDIA_COUNTRY_CODE = '81'
-ENGINEERING_PROFESSION_CATEGORY_CODE = '1328'
-ENGINEERING_PROFESSION_CODE = '1330'
-
-SEARCH_CRITERIA = [
-    {'CriterionName': 'PositionLocation.Country', 'CriterionValue': [INDIA_COUNTRY_CODE]},
-    {'CriterionName': 'ProfessionCategory.Code', 'CriterionValue': [ENGINEERING_PROFESSION_CATEGORY_CODE]},
-    {'CriterionName': 'Profession.Code', 'CriterionValue': [ENGINEERING_PROFESSION_CODE]},
-]
 
 MATCHED_OBJECT_DESCRIPTOR_FIELDS = (*DEFAULT_MATCHED_OBJECT_FIELDS, 'ApplyURI')
 REQUISITION_ID_PATTERN = re.compile(r'_([A-Z]\d{6,})(?:-\d+)?/apply')
 
 
+class DeutscheBankFilters(StrictConfigModel):
+    profession_category_codes: list[LabeledId]
+    profession_codes: list[LabeledId]
+
+
 @register_scraper
 class DeutscheBankScraper(BeesiteScraper):
+    filters_model = DeutscheBankFilters
+
     @property
     def name(self) -> ScraperName:
         return ScraperName.DEUTSCHE_BANK
@@ -42,7 +42,13 @@ class DeutscheBankScraper(BeesiteScraper):
 
     @property
     def search_criteria(self) -> list[dict]:
-        return SEARCH_CRITERIA
+        profession_category_codes = [code.id for code in self.filters.profession_category_codes]
+        profession_codes = [code.id for code in self.filters.profession_codes]
+        return [
+            {'CriterionName': 'PositionLocation.Country', 'CriterionValue': [INDIA_COUNTRY_CODE]},
+            {'CriterionName': 'ProfessionCategory.Code', 'CriterionValue': profession_category_codes},
+            {'CriterionName': 'Profession.Code', 'CriterionValue': profession_codes},
+        ]
 
     @property
     def matched_object_descriptor_fields(self) -> tuple[str, ...]:

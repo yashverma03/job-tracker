@@ -2,7 +2,7 @@ from modules.scraper.base.radancy_scraper import RadancyScraper
 from modules.scraper.enums.scraper_name import ScraperName
 from modules.scraper.scrapers.registry import register_scraper
 
-SEARCH_PARAMS = {
+SEARCH_PARAMS_PREFIX = {
     'ActiveFacetID': '1269750',
     'Distance': 5000,
     'RadiusUnitType': 0,
@@ -12,26 +12,8 @@ SEARCH_PARAMS = {
     'CustomFacetName': '',
     'FacetTerm': '',
     'FacetType': 0,
-    'FacetFilters[0].ID': '68338',
-    'FacetFilters[0].FacetType': 1,
-    'FacetFilters[0].Display': 'Data',
-    'FacetFilters[0].IsApplied': 'true',
-    'FacetFilters[0].FieldName': '',
-    'FacetFilters[1].ID': '68347',
-    'FacetFilters[1].FacetType': 1,
-    'FacetFilters[1].Display': 'Information Technology',
-    'FacetFilters[1].IsApplied': 'true',
-    'FacetFilters[1].FieldName': '',
-    'FacetFilters[2].ID': '68357',
-    'FacetFilters[2].FacetType': 1,
-    'FacetFilters[2].Display': 'Software Engineering',
-    'FacetFilters[2].IsApplied': 'true',
-    'FacetFilters[2].FieldName': '',
-    'FacetFilters[3].ID': '1269750',
-    'FacetFilters[3].FacetType': 2,
-    'FacetFilters[3].Display': 'India',
-    'FacetFilters[3].IsApplied': 'true',
-    'FacetFilters[3].FieldName': '',
+}
+SEARCH_PARAMS_SUFFIX = {
     'SearchResultsModuleName': 'Search Results',
     'SearchFiltersModuleName': 'Search Filters',
     'SortCriteria': 0,
@@ -58,4 +40,4 @@ class IntuitScraper(RadancyScraper):
 
     @property
     def search_params(self) -> dict:
-        return SEARCH_PARAMS
+        return {**SEARCH_PARAMS_PREFIX, **self._facet_filter_params(), **SEARCH_PARAMS_SUFFIX}

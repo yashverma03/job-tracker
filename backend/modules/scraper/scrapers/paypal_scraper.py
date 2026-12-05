@@ -24,7 +24,3 @@ class PaypalScraper(EightfoldScraper):
     @property
     def host(self) -> str:
         return HOST
-
-    @property
-    def job_categories(self) -> list[str]:
-        return ['Software Engineering', 'Cybersecurity Engineering']

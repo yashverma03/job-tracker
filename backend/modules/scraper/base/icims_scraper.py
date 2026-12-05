@@ -3,12 +3,18 @@ from typing import cast
 
 from bs4 import BeautifulSoup
 
+from modules.app_config.types.config_types import StrictConfigModel
 from modules.jobs.utils.url_cleaner import clean_job_url
 from modules.scraper.base.full_list_scraper import FullListScraper
 from modules.scraper.types import ScraperJobData
 from modules.scraper.utils.text_cleaner import clean_text
 
 DESCRIPTION_FIELDS = ('overview', 'responsibilities', 'qualifications')
+
+
+class IcimsFilters(StrictConfigModel):
+    allowed_categories: list[str]
+    location_keywords: list[str]
 
 
 class IcimsScraper(FullListScraper):
@@ -23,6 +29,8 @@ class IcimsScraper(FullListScraper):
     (e.g. `REQ-2026-2256`) only appears on the iCIMS job page's `?in_iframe=1` variant,
     so that page is the detail step."""
 
+    filters_model = IcimsFilters
+
     @property
     @abstractmethod
     def job_url_template(self) -> str:
@@ -36,13 +44,13 @@ class IcimsScraper(FullListScraper):
     @property
     def allowed_categories(self) -> set[str]:
         """Lowercase feed categories to keep (e.g. {'engineering'}). Empty = all."""
-        return set()
+        return set(self.filters.allowed_categories)
 
     @property
     def location_keywords(self) -> tuple[str, ...]:
         """Lowercase keywords (e.g. ('india', 'remote')); a job is kept if any of its
         locations contains one. Empty = all."""
-        return ()
+        return tuple(self.filters.location_keywords)
 
     @property
     def detail_url(self) -> str:

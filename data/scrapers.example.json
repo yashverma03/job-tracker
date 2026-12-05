@@ -1,0 +1,1149 @@
+[
+  {
+    "name": "linkedin",
+    "enabled": true,
+    "company_names": [
+      "LinkedIn"
+    ],
+    "filters": {
+      "keywords": "software",
+      "experience_levels": "2,3,4"
+    }
+  },
+  {
+    "name": "Microsoft",
+    "enabled": true,
+    "company_names": [
+      "Microsoft"
+    ],
+    "filters": {
+      "query": "",
+      "filter_include_remote": "1",
+      "filter_career_discipline": "Software Engineering",
+      "filter_employment_type": "full-time",
+      "filter_roletype": "individual contributor",
+      "filter_profession": "software engineering"
+    }
+  },
+  {
+    "name": "NatWest Group",
+    "enabled": true,
+    "company_names": [
+      "NatWest Group"
+    ],
+    "filters": {}
+  },
+  {
+    "name": "Adobe",
+    "enabled": true,
+    "company_names": [
+      "Adobe"
+    ],
+    "filters": {
+      "applied_facets": {
+        "jobFamilyGroup": [
+          {
+            "id": "591af8b812fa10737af39db3d96eed9f",
+            "label": "Engineering"
+          }
+        ],
+        "workerSubType": [
+          {
+            "id": "3ba4ecdf4893100b2f8d06b0870c6c8b",
+            "label": "Regular"
+          }
+        ],
+        "timeType": [
+          {
+            "id": "262714769a02100a80d2a64ac4e040c0",
+            "label": "Full time"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "Oracle",
+    "enabled": true,
+    "company_names": [
+      "Oracle"
+    ],
+    "filters": {
+      "selected_flex_fields_facets": {
+        "id": "AttributeChar4|Employee;Contractor;Temp||AttributeChar29|Individual Contributor||AttributeChar6|3 to 5+ years",
+        "label": null
+      },
+      "selected_categories_facet": null,
+      "selected_titles_facet": null,
+      "selected_posting_dates_facet": {
+        "id": "2",
+        "label": "Last 2 days"
+      }
+    }
+  },
+  {
+    "name": "Airbus",
+    "enabled": true,
+    "company_names": [
+      "Airbus"
+    ],
+    "filters": {
+      "applied_facets": {
+        "jobFamilyGroup": [
+          {
+            "id": "f5811cef9cb5018463377f3f550a1bf2",
+            "label": "Engineering <FU-EN>"
+          },
+          {
+            "id": "f5811cef9cb5015323ad7f3f550a1df2",
+            "label": "Digital <FU-IM>"
+          }
+        ],
+        "workerSubType": [
+          {
+            "id": "f5811cef9cb501a69768a71d470a6d15",
+            "label": "Regular"
+          },
+          {
+            "id": "f5811cef9cb5012aaf57ecb1470a8318",
+            "label": "Temporary"
+          }
+        ],
+        "FullPartTime": [
+          {
+            "id": "70a157281071017ad8c0ee4170448100",
+            "label": "Full time"
+          }
+        ],
+        "jobFamily": [
+          {
+            "id": "f5811cef9cb501602cf214e9540adaec",
+            "label": "Digital <JF-IM-DI>"
+          },
+          {
+            "id": "f5811cef9cb5018f6f641ee9540a16ed",
+            "label": "Software Engineering <JF-EN-EK>"
+          }
+        ],
+        "startDate": [
+          {
+            "id": "29d7affdc34a10001f8fca3a631900f8",
+            "label": "Posted within 1 Week"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "Mastercard",
+    "enabled": true,
+    "company_names": [
+      "Mastercard"
+    ],
+    "filters": {
+      "applied_facets": {
+        "jobFamilyGroup": [
+          {
+            "id": "189119ebe266100103737c3d6a6e0000",
+            "label": "Engineering"
+          }
+        ],
+        "workerSubType": [
+          {
+            "id": "4989ab17f4c24a42a64a54369451fb0b",
+            "label": "Regular"
+          },
+          {
+            "id": "0ccc0fa7c6424c02a03cc58a8158588b",
+            "label": "Temporary"
+          },
+          {
+            "id": "d034e257c279444eb32430e0b7d21875",
+            "label": "Contractor"
+          }
+        ],
+        "timeType": [
+          {
+            "id": "6580990a12634e01b59be43712d78b21",
+            "label": "Full time"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "JPMorganChase",
+    "enabled": true,
+    "company_names": [
+      "JPMorgan Chase"
+    ],
+    "filters": {
+      "selected_flex_fields_facets": null,
+      "selected_categories_facet": {
+        "id": "300000086152753",
+        "label": "Software Engineering"
+      },
+      "selected_titles_facet": null,
+      "selected_posting_dates_facet": {
+        "id": "2",
+        "label": "Last 2 days"
+      }
+    }
+  },
+  {
+    "name": "NetApp",
+    "enabled": true,
+    "company_names": [
+      "NetApp"
+    ],
+    "filters": {
+      "category_facets": [
+        {
+          "id": "8604160",
+          "label": "Engineering"
+        },
+        {
+          "id": "8604176",
+          "label": "Information Technology"
+        },
+        {
+          "id": "8604192",
+          "label": "Software Engineering"
+        }
+      ]
+    }
+  },
+  {
+    "name": "Cisco",
+    "enabled": true,
+    "company_names": [
+      "Cisco"
+    ],
+    "filters": {
+      "applied_facets": {
+        "jobFamilyGroup": [
+          {
+            "id": "2101eee3ea96016aef42a674fc016429",
+            "label": "Engineering"
+          },
+          {
+            "id": "2101eee3ea96017b1ceba674fc016829",
+            "label": "Information Technology"
+          }
+        ],
+        "workerSubType": [
+          {
+            "id": "a5e1942e7b2c01f937db30106001b800",
+            "label": "Regular"
+          },
+          {
+            "id": "2101eee3ea960156500e5ea95f011a03",
+            "label": "Temporary"
+          },
+          {
+            "id": "a5e1942e7b2c0174bbde2f106001b600",
+            "label": "Fixed Term"
+          }
+        ],
+        "timeType": [
+          {
+            "id": "672880041e5001a878ea77353f075800",
+            "label": "Full time"
+          }
+        ],
+        "locations": [
+          {
+            "id": "662e524adea41001f4d0bd5a1ddd0000",
+            "label": "Bangalore, India"
+          },
+          {
+            "id": "3dbd26f9e73e1001f4d59df763f20000",
+            "label": "Chennai, India"
+          },
+          {
+            "id": "026fa05becb01001f506953e0df00000",
+            "label": "Gurgaon, India"
+          },
+          {
+            "id": "ef8a5a22403d1001f4fde228ba110000",
+            "label": "Hyderabad, India"
+          },
+          {
+            "id": "6bed8334bf4b1001f4f15a1f787a0000",
+            "label": "Mumbai, India"
+          },
+          {
+            "id": "8676de3331b41001f4f96625fdde0000",
+            "label": "New Delhi, India"
+          },
+          {
+            "id": "8676de3331b41001f4eaac80a6280000",
+            "label": "Pune, India"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "Wellfound",
+    "enabled": true,
+    "company_names": [],
+    "filters": {
+      "role_tag_ids": [
+        "14726",
+        "151647",
+        "151718",
+        "751460"
+      ],
+      "company_sizes": [
+        "SIZE_11_50",
+        "SIZE_51_200",
+        "SIZE_201_500",
+        "SIZE_501_1000",
+        "SIZE_1001_5000",
+        "SIZE_5000_PLUS"
+      ],
+      "include_jobs_without_experience": true,
+      "job_types": [
+        "full_time",
+        "contract"
+      ],
+      "excluded_keywords": [
+        "Staff software",
+        "Lead software",
+        "SDET"
+      ],
+      "include_jobs_without_salary": true,
+      "remote_preference": "REMOTE_OPEN",
+      "salary_min": 13,
+      "years_experience_min": "{{profile.min_experience_years}}",
+      "years_experience_max": "{{profile.max_experience_years}}"
+    }
+  },
+  {
+    "name": "Goldman Sachs",
+    "enabled": true,
+    "company_names": [
+      "Goldman Sachs"
+    ],
+    "filters": {
+      "experience_levels": [
+        "Analyst"
+      ],
+      "job_functions": [
+        "Software Engineering"
+      ],
+      "locations": [
+        {
+          "state": "Karnataka",
+          "cities": [
+            "Bengaluru"
+          ]
+        },
+        {
+          "state": "Maharashtra",
+          "cities": [
+            "Mumbai"
+          ]
+        },
+        {
+          "state": "Telangana",
+          "cities": [
+            "Hyderabad"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "Barclays",
+    "enabled": true,
+    "company_names": [
+      "Barclays"
+    ],
+    "filters": {
+      "applied_facets": {
+        "jobFamilyGroup": [
+          {
+            "id": "112c054282011001e9162cfccdc10000",
+            "label": "Technology"
+          }
+        ],
+        "locations": [
+          {
+            "id": "1110a9ca6540100196e1f0c315e90000",
+            "label": "Bengaluru, Maruthi Onyx - TESCO TSA"
+          },
+          {
+            "id": "112c05428201100163788a5627320000",
+            "label": "Chennai, DLF IT Park"
+          },
+          {
+            "id": "253dfca5ccfc10016b1361f46cfe0000",
+            "label": "Gurugram, DLF Downtown"
+          },
+          {
+            "id": "112c0542820110016378a0a3e68d0000",
+            "label": "Ceejay House, Mumbai"
+          },
+          {
+            "id": "b8f75d1cb9781000cd91027a85e30000",
+            "label": "Mumbai, Nirlon Knowledge Park (BX)"
+          },
+          {
+            "id": "1ab48a98eb7c100163423aff71b80000",
+            "label": "Mumbai, Nirlon Knowledge Park (IB)"
+          },
+          {
+            "id": "112c0542820110016377af553b050000",
+            "label": "New Delhi, Eros Corporate Tower"
+          },
+          {
+            "id": "112c0542820110016377c02c6ef00000",
+            "label": "Noida, Candor TechSpace"
+          },
+          {
+            "id": "112c05428201100163763bd6ad400000",
+            "label": "Pune, Gera Commerzone SEZ"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "Wells Fargo",
+    "enabled": true,
+    "company_names": [
+      "Wells Fargo"
+    ],
+    "filters": {
+      "applied_facets": {
+        "jobFamily": [
+          {
+            "id": "6cee717ed86e0100b325200f972a0001",
+            "label": "Technology Engineering"
+          },
+          {
+            "id": "6cee717ed86e0100b32520aa42290002",
+            "label": "Technology Operations"
+          },
+          {
+            "id": "c552daa57e621001a3012862ce310000",
+            "label": "Architecture"
+          },
+          {
+            "id": "6cee717ed86e0100b32520aa42290000",
+            "label": "Technology Enablement"
+          },
+          {
+            "id": "1018d766e49a1001be3a1fcd33700000",
+            "label": "Advanced Analytics"
+          },
+          {
+            "id": "6cee717ed86e0100b32506af913b0000",
+            "label": "Analytics"
+          },
+          {
+            "id": "aa461b8bce6b1001be47390fa4fd0000",
+            "label": "Data Management & Product"
+          },
+          {
+            "id": "6cee717ed86e0100b3251f75aca70001",
+            "label": "Information Security Operations"
+          }
+        ],
+        "workerSubType": [
+          {
+            "id": "2d264dd4beb00100f05a7cc5745b0001",
+            "label": "Regular"
+          },
+          {
+            "id": "2d264dd4beb00100f05a7cc5745b0002",
+            "label": "Fixed Term"
+          }
+        ],
+        "timeType": [
+          {
+            "id": "50c5418d15190102da8c58e585d90001",
+            "label": "Full time"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "Citi",
+    "enabled": true,
+    "company_names": [
+      "Citi"
+    ],
+    "filters": {
+      "category_facets": []
+    }
+  },
+  {
+    "name": "Akamai",
+    "enabled": true,
+    "company_names": [
+      "Akamai",
+      "Akamai Technologies"
+    ],
+    "filters": {
+      "selected_flex_fields_facets": null,
+      "selected_categories_facet": null,
+      "selected_titles_facet": {
+        "id": "ENG",
+        "label": "Engineering"
+      },
+      "selected_posting_dates_facet": null
+    }
+  },
+  {
+    "name": "Intuit",
+    "enabled": true,
+    "company_names": [
+      "Intuit"
+    ],
+    "filters": {
+      "category_facets": [
+        {
+          "id": "68338",
+          "label": "Data"
+        },
+        {
+          "id": "68347",
+          "label": "Information Technology"
+        },
+        {
+          "id": "68357",
+          "label": "Software Engineering"
+        }
+      ]
+    }
+  },
+  {
+    "name": "PhonePe",
+    "enabled": true,
+    "company_names": [
+      "PhonePe"
+    ],
+    "filters": {
+      "department_names": [
+        {
+          "id": "15328470",
+          "label": "Engineering"
+        },
+        {
+          "id": "15328471",
+          "label": "Tech Infra & IT"
+        },
+        {
+          "id": "15328474",
+          "label": "Analytics"
+        }
+      ]
+    }
+  },
+  {
+    "name": "American Express",
+    "enabled": true,
+    "company_names": [
+      "American Express"
+    ],
+    "filters": {
+      "selected_flex_fields_facets": {
+        "id": "AttributeChar6|Technology",
+        "label": null
+      },
+      "selected_categories_facet": null,
+      "selected_titles_facet": null,
+      "selected_posting_dates_facet": {
+        "id": "7",
+        "label": "Last 7 days"
+      }
+    }
+  },
+  {
+    "name": "RedHat",
+    "enabled": true,
+    "company_names": [
+      "RedHat"
+    ],
+    "filters": {
+      "applied_facets": {
+        "d": [
+          {
+            "id": "c18026e77576010f6ef6126f4e43ec4a",
+            "label": "Engineering"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "Paytm",
+    "enabled": true,
+    "company_names": [
+      "Paytm"
+    ],
+    "filters": {
+      "search": "software",
+      "experience_years": "{{profile.years_of_experience}}"
+    }
+  },
+  {
+    "name": "SAP",
+    "enabled": true,
+    "company_names": [
+      "SAP"
+    ],
+    "filters": {
+      "teams": [
+        "Engineering",
+        "Information Technology"
+      ]
+    }
+  },
+  {
+    "name": "Deutsche Bank",
+    "enabled": true,
+    "company_names": [
+      "Deutsche bank"
+    ],
+    "filters": {
+      "profession_category_codes": [
+        {
+          "id": "1328",
+          "label": "Engineering"
+        }
+      ],
+      "profession_codes": [
+        {
+          "id": "1330",
+          "label": "Engineering"
+        }
+      ]
+    }
+  },
+  {
+    "name": "Eightfold AI",
+    "enabled": true,
+    "company_names": [
+      "Eightfold AI"
+    ],
+    "filters": {
+      "departments": [
+        "Engineering"
+      ],
+      "job_categories": [],
+      "seniority_levels": [
+        "1",
+        "2"
+      ],
+      "extra_filters": {}
+    }
+  },
+  {
+    "name": "Stripe",
+    "enabled": true,
+    "company_names": [
+      "Stripe"
+    ],
+    "filters": {
+      "allowed_departments": []
+    }
+  },
+  {
+    "name": "Dell",
+    "enabled": true,
+    "company_names": [
+      "Dell"
+    ],
+    "filters": {
+      "selected_flex_fields_facets": null,
+      "selected_categories_facet": null,
+      "selected_titles_facet": {
+        "id": "DATA SCIENCE & ANALYTICS;INFORMATION TECHNOLOGY;ENGREDEV;PROFESSIONAL SERVICES",
+        "label": null
+      },
+      "selected_posting_dates_facet": {
+        "id": "30",
+        "label": "Less than 30 days"
+      }
+    }
+  },
+  {
+    "name": "HP",
+    "enabled": true,
+    "company_names": [
+      "HP"
+    ],
+    "filters": {
+      "departments": [],
+      "job_categories": [
+        "data & information technology",
+        "software",
+        "engineering",
+        "services",
+        "technical",
+        "engineering services"
+      ],
+      "seniority_levels": [
+        "graduate",
+        "experienced"
+      ],
+      "extra_filters": {}
+    }
+  },
+  {
+    "name": "BrowserStack",
+    "enabled": true,
+    "company_names": [
+      "BrowserStack"
+    ],
+    "filters": {
+      "applied_facets": {
+        "locations": [
+          {
+            "id": "880034dbc3281000c58cd519fd640000",
+            "label": null
+          },
+          {
+            "id": "7e14834bf13210009d25925272f40000",
+            "label": null
+          },
+          {
+            "id": "ab822483adc710009d4b55d085e60000",
+            "label": null
+          },
+          {
+            "id": "07564020a4451005a3027f2ca2d60000",
+            "label": null
+          }
+        ],
+        "timeType": [
+          {
+            "id": "82babb82cec6011cb904bf090a820007",
+            "label": null
+          }
+        ],
+        "jobFamilyGroup": [
+          {
+            "id": "0cb9174e33c9100190f156427de80000",
+            "label": null
+          },
+          {
+            "id": "0cb9174e33c91001910b070812780000",
+            "label": null
+          }
+        ],
+        "workerSubType": [
+          {
+            "id": "07564020a4451005a308e94561c20000",
+            "label": "Permanent"
+          },
+          {
+            "id": "07564020a4451005a308e77682550000",
+            "label": "Fixed Term"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "Flipkart",
+    "enabled": true,
+    "company_names": [
+      "Flipkart"
+    ],
+    "filters": {}
+  },
+  {
+    "name": "Visa",
+    "enabled": true,
+    "company_names": [
+      "Visa"
+    ],
+    "filters": {
+      "applied_facets": {
+        "jobFamilyGroup": [
+          {
+            "id": "e8c806498390105c6260a580252a0363",
+            "label": null
+          },
+          {
+            "id": "d48eccdc23121000b8a44df0bd370000",
+            "label": null
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "Bank of America",
+    "enabled": true,
+    "company_names": [
+      "Bank of America"
+    ],
+    "filters": {
+      "filters": "area=Technology"
+    }
+  },
+  {
+    "name": "Salesforce",
+    "enabled": true,
+    "company_names": [
+      "Salesforce"
+    ],
+    "filters": {
+      "applied_facets": {
+        "jobFamilyGroup": [
+          {
+            "id": "14fa3452ec7c1011f90d0002a2100000",
+            "label": "Software Engineering"
+          },
+          {
+            "id": "14fa3452ec7c1011f90cf661a7c80000",
+            "label": "Data"
+          },
+          {
+            "id": "14fa3452ec7c1011f90cf8c9c5960000",
+            "label": "Enterprise Technology & Infrastructure"
+          },
+          {
+            "id": "14fa3452ec7c1011f90cf3f9543c0000",
+            "label": "Development & Strategy"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "Airbnb",
+    "enabled": true,
+    "company_names": [
+      "Airbnb"
+    ],
+    "filters": {
+      "allowed_departments": [
+        "software engineering",
+        "engineering & technology"
+      ]
+    }
+  },
+  {
+    "name": "Atlassian",
+    "enabled": true,
+    "company_names": [
+      "Atlassian"
+    ],
+    "filters": {
+      "allowed_categories": [
+        "engineering",
+        "security"
+      ],
+      "location_keywords": [
+        "remote"
+      ]
+    }
+  },
+  {
+    "name": "DoorDash",
+    "enabled": true,
+    "company_names": [
+      "Doordash"
+    ],
+    "filters": {
+      "allowed_departments": [
+        "341 executive engineering",
+        "318 data"
+      ]
+    }
+  },
+  {
+    "name": "Cloudera",
+    "enabled": true,
+    "company_names": [
+      "Cloudera"
+    ],
+    "filters": {
+      "applied_facets": {}
+    }
+  },
+  {
+    "name": "Walmart",
+    "enabled": true,
+    "company_names": [
+      "Walmart"
+    ],
+    "filters": {
+      "applied_facets": {
+        "jobFamilyGroup": [
+          {
+            "id": "e83ebdbd2a0a01e7e1477a8948e904c6",
+            "label": "Technology"
+          },
+          {
+            "id": "e83ebdbd2a0a01af0185848948e94dc6",
+            "label": "Data Analytics and Management"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "Bloomberg",
+    "enabled": true,
+    "company_names": [
+      "Bloomberg"
+    ],
+    "filters": {
+      "locations": [
+        {
+          "id": "162477",
+          "label": "Mumbai"
+        },
+        {
+          "id": "162575",
+          "label": "Pune"
+        }
+      ],
+      "experience_levels": [
+        {
+          "id": "55478",
+          "label": "Early Careers"
+        },
+        {
+          "id": "57029",
+          "label": "Experienced"
+        }
+      ],
+      "business_areas": [
+        {
+          "id": "219293",
+          "label": "Data"
+        },
+        {
+          "id": "219290",
+          "label": "Engineering and CTO"
+        },
+        {
+          "id": "219309",
+          "label": "Product"
+        }
+      ]
+    }
+  },
+  {
+    "name": "Expedia",
+    "enabled": true,
+    "company_names": [
+      "Expedia",
+      "Expedia Group"
+    ],
+    "filters": {
+      "applied_facets": {
+        "jobFamilyGroup": [
+          {
+            "id": "c553432013ba103b60decedc3beb2900",
+            "label": "Technology Group"
+          }
+        ],
+        "locations": [
+          {
+            "id": "c553432013ba103bbc5cc6e3faef5396",
+            "label": "India - Gurgaon"
+          },
+          {
+            "id": "c553432013ba103bbc5b28efceb250b1",
+            "label": "India - Bangalore"
+          },
+          {
+            "id": "c3ebb72cd55510002eb24e76221c0000",
+            "label": "IND0011 - Gurgaon - Downtown - Expedia"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "Morgan Stanley",
+    "enabled": true,
+    "company_names": [
+      "Morgan Stanley"
+    ],
+    "filters": {
+      "departments": [],
+      "job_categories": [],
+      "seniority_levels": [],
+      "extra_filters": {
+        "businessarea": [
+          "technology",
+          "technology and operations"
+        ],
+        "pcsjoblevel": [
+          "professional"
+        ]
+      },
+      "extra_countries": [
+        "Singapore"
+      ]
+    }
+  },
+  {
+    "name": "PayPal",
+    "enabled": true,
+    "company_names": [
+      "Paypal"
+    ],
+    "filters": {
+      "departments": [],
+      "job_categories": [
+        "Software Engineering",
+        "Cybersecurity Engineering"
+      ],
+      "seniority_levels": [],
+      "extra_filters": {}
+    }
+  },
+  {
+    "name": "Urban Company",
+    "enabled": true,
+    "company_names": [
+      "Urban company"
+    ],
+    "filters": {}
+  },
+  {
+    "name": "BNY Mellon",
+    "enabled": true,
+    "company_names": [
+      "BNY Mellon"
+    ],
+    "filters": {
+      "selected_flex_fields_facets": null,
+      "selected_categories_facet": null,
+      "selected_titles_facet": {
+        "id": "SOENG",
+        "label": "Software Engineering"
+      },
+      "selected_posting_dates_facet": {
+        "id": "7",
+        "label": "Last 7 days"
+      }
+    }
+  },
+  {
+    "name": "HSBC",
+    "enabled": true,
+    "company_names": [
+      "HSBC"
+    ],
+    "filters": {
+      "department": "Technology"
+    }
+  },
+  {
+    "name": "Palo Alto Networks",
+    "enabled": true,
+    "company_names": [
+      "Palo Alto Networks"
+    ],
+    "filters": {
+      "category_facets": [
+        {
+          "id": "9427536",
+          "label": "Identity Security Customer Success Engineering"
+        },
+        {
+          "id": "9376368",
+          "label": "InfoSec"
+        },
+        {
+          "id": "9376352",
+          "label": "IT"
+        },
+        {
+          "id": "9376336",
+          "label": "Product Engineering"
+        }
+      ]
+    }
+  },
+  {
+    "name": "Razorpay",
+    "enabled": true,
+    "company_names": [
+      "Razorpay"
+    ],
+    "filters": {
+      "allowed_departments": [
+        "engineering",
+        "devops"
+      ]
+    }
+  },
+  {
+    "name": "ServiceNow",
+    "enabled": true,
+    "company_names": [
+      "ServiceNow"
+    ],
+    "filters": {
+      "teams": [
+        "Digital Technology",
+        "Engineering, Infrastructure and Operations",
+        "IT"
+      ]
+    }
+  },
+  {
+    "name": "Databricks",
+    "enabled": true,
+    "company_names": [
+      "Databricks"
+    ],
+    "filters": {
+      "allowed_departments": [
+        "engineering",
+        "engineering - pipeline",
+        "executive engineering - pipeline",
+        "infrastructure",
+        "integration, data, engineering and applications"
+      ]
+    }
+  },
+  {
+    "name": "UBS",
+    "enabled": true,
+    "company_names": [
+      "UBS"
+    ],
+    "filters": {
+      "cities": [
+        "Hyderabad",
+        "Mumbai",
+        "Pune"
+      ],
+      "function_categories": [
+        "Digital",
+        "Information Technology (IT)",
+        "Product management and development"
+      ]
+    }
+  },
+  {
+    "name": "Amazon",
+    "enabled": true,
+    "company_names": [
+      "Amazon",
+      "Amazon Web Services (AWS)"
+    ],
+    "filters": {
+      "category": "software-development",
+      "industry_experience": "one_to_three_years",
+      "is_manager": "0",
+      "base_query": "software"
+    }
+  }
+]

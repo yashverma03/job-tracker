@@ -2,6 +2,7 @@ import json
 
 from bs4 import BeautifulSoup
 
+from modules.app_config.types.config_types import StrictConfigModel
 from modules.jobs.utils.url_cleaner import clean_job_url
 from modules.scraper.base.api_scraper import ApiScraper
 from modules.scraper.enums.scraper_name import ScraperName
@@ -15,10 +16,9 @@ COMPANY_NAME = 'ServiceNow'
 # Server-side ceiling: any larger `pagesize` still returns 50 results per page.
 PAGE_SIZE = 50
 
-SEARCH_PARAMS = {
-    'team': ['Digital Technology', 'Engineering, Infrastructure and Operations', 'IT'],
-    'country': 'India',
-}
+
+class ServiceNowFilters(StrictConfigModel):
+    teams: list[str]
 
 
 @register_scraper
@@ -26,9 +26,15 @@ class ServiceNowScraper(ApiScraper):
     """ServiceNow's careers site has no JSON API - both the list (`/jobs/`, filters and
     `page` as query params) and the detail page are server-rendered HTML."""
 
+    filters_model = ServiceNowFilters
+
     @property
     def name(self) -> ScraperName:
         return ScraperName.SERVICENOW
+
+    @property
+    def company_name(self) -> str:
+        return COMPANY_NAME
 
     @property
     def page_size(self) -> int:
@@ -44,7 +50,12 @@ class ServiceNowScraper(ApiScraper):
         return LIST_URL
 
     def build_list_params(self, start: int) -> dict:
-        return {**SEARCH_PARAMS, 'pagesize': self.page_size, 'page': start // self.page_size + 1}
+        return {
+            'team': self.filters.teams,
+            'country': 'India',
+            'pagesize': self.page_size,
+            'page': start // self.page_size + 1,
+        }
 
     def build_detail_params(self, listing: ScraperJobData) -> dict:
         return {}

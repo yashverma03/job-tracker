@@ -1,5 +1,6 @@
 from abc import abstractmethod
 
+from modules.app_config.types.config_types import LabeledId, StrictConfigModel
 from modules.jobs.utils.url_cleaner import clean_job_url
 from modules.scraper.base.api_scraper import ApiScraper
 from modules.scraper.types import ScraperJobData
@@ -7,6 +8,12 @@ from modules.scraper.utils.text_cleaner import clean_text
 
 
 WORKDAY_MAINTENANCE_URL_MARKER = 'community.workday.com/maintenance-page'
+# Workday's facet id for the country India, identical on every tenant.
+INDIA_COUNTRY_FACET_ID = 'c4f78be1a8f14da0ab49ce1162348a5e'
+
+
+class WorkdayFilters(StrictConfigModel):
+    applied_facets: dict[str, list[LabeledId]]
 
 
 class WorkdayScraper(ApiScraper):
@@ -16,6 +23,8 @@ class WorkdayScraper(ApiScraper):
     differ. Subclasses only need to implement the properties below and
     `map_item_to_listing`; pagination and the POST-based list request are handled
     here."""
+
+    filters_model = WorkdayFilters
 
     @property
     @abstractmethod
@@ -50,10 +59,15 @@ class WorkdayScraper(ApiScraper):
         return super()._parse_json(response)
 
     @property
+    def configured_facets(self) -> dict[str, list[str]]:
+        """The `applied_facets` from scrapers.json as `{facetParameter: [id, ...]}`."""
+        return {name: [facet.id for facet in facets] for name, facets in self.filters.applied_facets.items()}
+
+    @property
     def applied_facets(self) -> dict:
         """Workday search facets (job family, location, employment type, etc.) as
-        `{facetParameter: [id, ...]}`. Override to scope the search per company."""
-        return {}
+        `{facetParameter: [id, ...]}`. Override to add the tenant's India country facet."""
+        return self.configured_facets
 
     @property
     def search_text(self) -> str:

@@ -7,9 +7,7 @@ SITE_NUMBER = 'CX_1'
 COMPANY_NAME = 'American Express'
 JOB_URL_TEMPLATE = 'https://careers.americanexpress.com/en/sites/CX_1/job/{job_id}'
 
-SELECTED_FLEX_FIELDS_FACETS = 'AttributeChar6|Technology'
 SELECTED_LOCATIONS_FACET = '300000000228786'  # India
-SELECTED_POSTING_DATES_FACET = '7'  # last 7 days
 
 
 @register_scraper
@@ -35,13 +33,5 @@ class AmericanExpressScraper(OracleCloudHcmScraper):
         return JOB_URL_TEMPLATE
 
     @property
-    def selected_flex_fields_facets(self) -> str | None:
-        return SELECTED_FLEX_FIELDS_FACETS
-
-    @property
     def selected_locations_facet(self) -> str | None:
         return SELECTED_LOCATIONS_FACET
-
-    @property
-    def selected_posting_dates_facet(self) -> str | None:
-        return SELECTED_POSTING_DATES_FACET

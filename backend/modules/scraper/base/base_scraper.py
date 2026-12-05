@@ -3,18 +3,23 @@ import threading
 from abc import ABC, abstractmethod
 from concurrent.futures import Future, ThreadPoolExecutor, wait as wait_futures
 from dataclasses import replace
+from functools import cached_property
+from typing import ClassVar
 
 from curl_cffi.requests.exceptions import HTTPError
+from pydantic import ValidationError
 
 from common.exceptions.api_exceptions import ApiError
 from common.utils.env import get_env_int
 from common.utils.http import RetryExhaustedError, format_diagnostic_headers
+from modules.app_config.services.config_service import SCRAPERS_FILE, format_validation_errors, get_scraper_settings
+from modules.app_config.types.config_types import StrictConfigModel
 from modules.company.services import company_service
 from modules.jobs.enums.job_referral_status import JobReferralStatus
 from modules.jobs.enums.job_status import JobStatus
 from modules.jobs.services import job_service, job_unique_key_service
 from modules.scraper.enums.scraper_name import ScraperName
-from modules.scraper.types import ListingPage, ScraperJobData, ScraperRunResult
+from modules.scraper.types import ListingPage, NoScraperFilters, ScraperJobData, ScraperRunResult
 from modules.scraper.utils.job_filter import is_location_excluded, is_title_excluded
 from modules.scraper.utils.scraper_logger import get_scraper_logger
 
@@ -59,6 +64,9 @@ class BaseScraper(ABC):
          known, then a final compulsory-field check runs immediately before insert.
     """
 
+    filters_model: ClassVar[type[StrictConfigModel]] = NoScraperFilters
+    """Schema of this scraper's `filters` entry in scrapers.json (its personal search filters)."""
+
     def __init__(self):
         self._logger = get_scraper_logger(self.name)
         self._state_lock = threading.Lock()
@@ -77,6 +85,28 @@ class BaseScraper(ABC):
     @abstractmethod
     def name(self) -> ScraperName:
         """Unique identifier for this scraper, matches the value stored in scraper_runs.name."""
+
+    @property
+    def company_name(self) -> str | None:
+        """Company stored on every job this scraper finds; None for aggregators (LinkedIn,
+        Wellfound) that list jobs from many companies."""
+        return None
+
+    @cached_property
+    def filters(self) -> StrictConfigModel:
+        """This scraper's personal search filters from scrapers.json, validated against
+        `filters_model` (with `{{profile.*}}` placeholders already resolved)."""
+        settings = get_scraper_settings(self.name)
+        if settings is None:
+            raise ApiError(f'{SCRAPERS_FILE} has no entry for scraper "{self.name.value}".', status_code=500)
+        try:
+            return self.filters_model.model_validate(settings.filters)
+        except ValidationError as exc:
+            raise ApiError(
+                f'{SCRAPERS_FILE} failed schema validation for scraper "{self.name.value}" filters:\n'
+                f'{format_validation_errors(exc)}',
+                status_code=500,
+            ) from exc
 
     @property
     @abstractmethod

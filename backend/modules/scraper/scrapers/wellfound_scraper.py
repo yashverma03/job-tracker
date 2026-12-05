@@ -1,4 +1,3 @@
-import copy
 import json
 import os
 import re
@@ -13,6 +12,7 @@ from playwright.sync_api import sync_playwright
 
 from common.utils.env import get_env
 from common.utils.http import get_with_retry, post_with_retry
+from modules.app_config.types.config_types import StrictConfigModel, WholeNumber
 from modules.jobs.utils.url_cleaner import clean_job_url
 from modules.scraper.base.base_scraper import BaseScraper
 from modules.scraper.constants import REQUEST_TIMEOUT_SECONDS
@@ -34,32 +34,7 @@ PASSWORD_ENV_KEY = 'SCRAPER_WELLFOUND_PASSWORD'
 
 SESSION_COOKIE_NAME = '_wellfound'
 JOB_SEARCH_OPERATION = 'JobSearchResultsX'
-JOB_SEARCH_REQUEST_BODY = {
-    'operationName': JOB_SEARCH_OPERATION,
-    'variables': {
-        'filterConfigurationInput': {
-            'page': 1,
-            'roleTagIds': ['14726', '151647', '151718', '751460'],
-            'companySizes': [
-                'SIZE_11_50',
-                'SIZE_51_200',
-                'SIZE_201_500',
-                'SIZE_501_1000',
-                'SIZE_1001_5000',
-                'SIZE_5000_PLUS',
-            ],
-            'equity': {'min': None, 'max': None},
-            'includeJobsWithoutExperience': True,
-            'jobTypes': ['full_time', 'contract'],
-            'excludedKeywords': ['Staff software', 'Lead software', 'SDET'],
-            'includeJobsWithoutSalary': True,
-            'remotePreference': 'REMOTE_OPEN',
-            'salary': {'min': 13, 'max': None},
-            'yearsExperience': {'min': 2, 'max': 3},
-        }
-    },
-    'extensions': {'operationId': 'tfe/5f366cd305b4f13cf6098df75f7ff2bb92fa42b9a74cb3a3aec7bdc69c6b051e'},
-}
+JOB_SEARCH_OPERATION_ID = 'tfe/5f366cd305b4f13cf6098df75f7ff2bb92fa42b9a74cb3a3aec7bdc69c6b051e'
 SORT_BY_MOST_RECENT = 'LAST_POSTED'
 RESULTS_PER_PAGE = 40
 REQUEST_DELAY_SECONDS = 3
@@ -120,6 +95,19 @@ def _kill_playwright_browsers() -> int:
     return killed
 
 
+class WellfoundFilters(StrictConfigModel):
+    role_tag_ids: list[str]
+    company_sizes: list[str]
+    include_jobs_without_experience: bool
+    job_types: list[str]
+    excluded_keywords: list[str]
+    include_jobs_without_salary: bool
+    remote_preference: str
+    salary_min: int
+    years_experience_min: WholeNumber
+    years_experience_max: WholeNumber
+
+
 def _is_job_search_request(request) -> bool:
     if request.method != 'POST' or not request.url.startswith(GRAPHQL_URL):
         return False
@@ -138,10 +126,12 @@ class WellfoundScraper(BaseScraper):
     search API and fetches job pages over plain HTTP.
 
     The browser is only opened for that bootstrap, lazily on the first request, and is
-    closed before any listing or detail request goes out. The search request body is
-    fixed in `JOB_SEARCH_REQUEST_BODY` (each request only sets the page, sort and page
-    size on top of it), not read from the account's saved filters. Every request is
-    spaced out by `REQUEST_DELAY_SECONDS` to stay clear of rate limiting."""
+    closed before any listing or detail request goes out. The search filters come from
+    scrapers.json (each request only sets the page, sort and page size on top of them),
+    not from the account's saved filters. Every request is spaced out by
+    `REQUEST_DELAY_SECONDS` to stay clear of rate limiting."""
+
+    filters_model = WellfoundFilters
 
     @property
     def name(self) -> ScraperName:
@@ -312,11 +302,7 @@ class WellfoundScraper(BaseScraper):
     def _search_jobs(self, page_number: int) -> dict:
         if not self._api_headers:
             self._with_network_retry(self._bootstrap_session)
-        body = copy.deepcopy(JOB_SEARCH_REQUEST_BODY)
-        filters = body['variables']['filterConfigurationInput']
-        filters['page'] = page_number
-        filters['sortBy'] = SORT_BY_MOST_RECENT
-        filters['perPage'] = RESULTS_PER_PAGE
+        body = self._job_search_request_body(page_number)
 
         response = self._throttled(
             lambda: post_with_retry(
@@ -332,6 +318,30 @@ class WellfoundScraper(BaseScraper):
         if response_json.get('data', {}).get('talent', {}).get('jobSearchResults') is None:
             raise RuntimeError(f'unexpected job search response: {json.dumps(response_json)[:2000]}')
         return response_json
+
+    def _job_search_request_body(self, page_number: int) -> dict:
+        filters = self.filters
+        return {
+            'operationName': JOB_SEARCH_OPERATION,
+            'variables': {
+                'filterConfigurationInput': {
+                    'page': page_number,
+                    'roleTagIds': filters.role_tag_ids,
+                    'companySizes': filters.company_sizes,
+                    'equity': {'min': None, 'max': None},
+                    'includeJobsWithoutExperience': filters.include_jobs_without_experience,
+                    'jobTypes': filters.job_types,
+                    'excludedKeywords': filters.excluded_keywords,
+                    'includeJobsWithoutSalary': filters.include_jobs_without_salary,
+                    'remotePreference': filters.remote_preference,
+                    'salary': {'min': filters.salary_min, 'max': None},
+                    'yearsExperience': {'min': filters.years_experience_min, 'max': filters.years_experience_max},
+                    'sortBy': SORT_BY_MOST_RECENT,
+                    'perPage': RESULTS_PER_PAGE,
+                }
+            },
+            'extensions': {'operationId': JOB_SEARCH_OPERATION_ID},
+        }
 
     def _startup_nodes(self, edges: list[dict]) -> list[dict]:
         startups = []

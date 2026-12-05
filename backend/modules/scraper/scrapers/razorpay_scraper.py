@@ -4,8 +4,6 @@ from modules.scraper.scrapers.registry import register_scraper
 
 BOARD_TOKEN = 'razorpaysoftwareprivatelimited'
 COMPANY_NAME = 'Razorpay'
-# Engineering plus its child department (DevOps), matching the board's own department filter
-ALLOWED_DEPARTMENTS = {'engineering', 'devops'}
 
 
 @register_scraper
@@ -21,7 +19,3 @@ class RazorpayScraper(GreenhouseScraper):
     @property
     def company_name(self) -> str:
         return COMPANY_NAME
-
-    @property
-    def allowed_departments(self) -> set[str]:
-        return ALLOWED_DEPARTMENTS

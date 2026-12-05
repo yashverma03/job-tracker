@@ -3,19 +3,23 @@ from dataclasses import dataclass
 from pydantic import BaseModel, ConfigDict
 
 
+class ResumeLink(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+
+    label: str
+    url: str
+
+
 class ResumeContact(BaseModel):
     model_config = ConfigDict(extra='forbid')
 
     name: str
     title: str
-    portfolio_url: str
+    message_intro: str
     resume_url: str
     email: str
     phone: str
-    linkedin_url: str
-    github_url: str
-    gfg_url: str
-    leetcode_url: str
+    links: list[ResumeLink]
 
 
 class ResumeExperienceEntry(BaseModel):

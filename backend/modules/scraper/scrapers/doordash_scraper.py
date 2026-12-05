@@ -4,7 +4,6 @@ from modules.scraper.scrapers.registry import register_scraper
 
 BOARD_TOKEN = 'doordashindia'
 COMPANY_NAME = 'DoorDash'
-ALLOWED_DEPARTMENTS = {'341 executive engineering', '318 data'}
 
 
 @register_scraper
@@ -20,7 +19,3 @@ class DoorDashScraper(GreenhouseScraper):
     @property
     def company_name(self) -> str:
         return COMPANY_NAME
-
-    @property
-    def allowed_departments(self) -> set[str]:
-        return ALLOWED_DEPARTMENTS

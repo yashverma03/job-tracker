@@ -3,10 +3,28 @@ from abc import abstractmethod
 
 from bs4 import BeautifulSoup
 
+from modules.app_config.types.config_types import StrictConfigModel
 from modules.jobs.utils.url_cleaner import clean_job_url
 from modules.scraper.base.api_scraper import ApiScraper
 from modules.scraper.types import ListingPage, ScraperJobData
 from modules.scraper.utils.text_cleaner import clean_text
+
+CATEGORY_FACET_TYPE = 1
+LOCATION_FACET_TYPE = 2
+
+
+class RadancyFacet(StrictConfigModel):
+    """`label` is sent as the facet's `Display` value, so unlike other filter IDs it is required."""
+
+    id: str
+    label: str
+
+
+INDIA_FACET = RadancyFacet(id='1269750', label='India')
+
+
+class RadancyFilters(StrictConfigModel):
+    category_facets: list[RadancyFacet]
 
 
 class RadancyScraper(ApiScraper):
@@ -19,6 +37,8 @@ class RadancyScraper(ApiScraper):
     listing's own URL, not a separate JSON endpoint) embeds a `JobPosting` JSON-LD block
     with the full description. All of that plumbing lives here - subclasses only supply
     the host, company name, and this company's fixed facet-filter query params."""
+
+    filters_model = RadancyFilters
 
     @property
     @abstractmethod
@@ -38,6 +58,21 @@ class RadancyScraper(ApiScraper):
         own search UI sends them - everything except CurrentPage/RecordsPerPage/
         IsPagination/TotalContentResults/TotalContentPages, which are filled in per-page
         below."""
+
+    def _facet_filter_params(self, include_field_name: bool = True) -> dict:
+        """`FacetFilters[i].*` params: the configured category facets, then India."""
+        facets = [(facet, CATEGORY_FACET_TYPE) for facet in self.filters.category_facets]
+        facets.append((INDIA_FACET, LOCATION_FACET_TYPE))
+        params = {}
+        for index, (facet, facet_type) in enumerate(facets):
+            prefix = f'FacetFilters[{index}]'
+            params[f'{prefix}.ID'] = facet.id
+            params[f'{prefix}.FacetType'] = facet_type
+            params[f'{prefix}.Display'] = facet.label
+            params[f'{prefix}.IsApplied'] = 'true'
+            if include_field_name:
+                params[f'{prefix}.FieldName'] = ''
+        return params
 
     @property
     def page_size(self) -> int:

@@ -1,6 +1,7 @@
 import html
 from abc import abstractmethod
 
+from modules.app_config.types.config_types import StrictConfigModel
 from modules.jobs.utils.url_cleaner import clean_job_url
 from modules.scraper.base.full_list_scraper import FullListScraper
 from modules.scraper.types import ScraperJobData
@@ -9,12 +10,18 @@ from modules.scraper.utils.text_cleaner import clean_text
 BOARDS_API_BASE = 'https://boards-api.greenhouse.io/v1/boards'
 
 
+class GreenhouseFilters(StrictConfigModel):
+    allowed_departments: list[str]
+
+
 class GreenhouseScraper(FullListScraper):
     """Base for a company's Greenhouse Job Board (`boards-api.greenhouse.io/v1/boards/<board_token>`).
     The shape is identical across tenants, so subclasses only set the board token, company name
-    and optional `allowed_countries` / `allowed_departments`. The list endpoint can't be paged or
-    filtered server-side (see `FullListScraper`); the detail endpoint takes the job id as a path
-    segment, hence the `_fetch_detail_fields` override."""
+    and optional `allowed_countries`; `allowed_departments` comes from scrapers.json. The list
+    endpoint can't be paged or filtered server-side (see `FullListScraper`); the detail endpoint
+    takes the job id as a path segment, hence the `_fetch_detail_fields` override."""
+
+    filters_model = GreenhouseFilters
 
     @property
     @abstractmethod
@@ -39,7 +46,7 @@ class GreenhouseScraper(FullListScraper):
     @property
     def allowed_departments(self) -> set[str]:
         """Lowercase department names a job must belong to (exact match). Empty = no filter."""
-        return set()
+        return set(self.filters.allowed_departments)
 
     @property
     def list_query_params(self) -> dict:

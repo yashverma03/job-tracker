@@ -1,5 +1,6 @@
 from abc import abstractmethod
 
+from modules.app_config.types.config_types import LabeledId, StrictConfigModel
 from modules.jobs.utils.url_cleaner import clean_job_url
 from modules.scraper.base.api_scraper import ApiScraper
 from modules.scraper.types import ScraperJobData
@@ -23,6 +24,15 @@ DESCRIPTION_FIELDS = ('ExternalDescriptionStr', 'ExternalResponsibilitiesStr', '
 LOCATION_LIST_FIELDS = ('secondaryLocations', 'otherWorkLocations', 'workLocation')
 
 
+class OracleCloudHcmFilters(StrictConfigModel):
+    """Finder facet values from scrapers.json; null omits that facet."""
+
+    selected_flex_fields_facets: LabeledId | None
+    selected_categories_facet: LabeledId | None
+    selected_titles_facet: LabeledId | None
+    selected_posting_dates_facet: LabeledId | None
+
+
 class OracleCloudHcmScraper(ApiScraper):
     """Base for scrapers targeting a company's Oracle Cloud HCM (Fusion Recruiting
     Cloud) careers site (`*.oraclecloud.com`). Many companies (Oracle included) run
@@ -30,6 +40,8 @@ class OracleCloudHcmScraper(ApiScraper):
     shape and `finder=` query-string search syntax - only the host, site number and
     search-scoping facets differ. Subclasses only need to implement the properties
     below; pagination and request/response handling are handled here."""
+
+    filters_model = OracleCloudHcmFilters
 
     @property
     @abstractmethod
@@ -59,9 +71,8 @@ class OracleCloudHcmScraper(ApiScraper):
     @property
     def selected_flex_fields_facets(self) -> str | None:
         """Raw value for the finder's `selectedFlexFieldsFacets` filter (tenant-defined
-        custom fields, e.g. employment type / seniority) - override to scope the search
-        per company. `None` omits the filter."""
-        return None
+        custom fields, e.g. employment type / seniority). `None` omits the filter."""
+        return _facet_id(self.filters.selected_flex_fields_facets)
 
     @property
     def selected_locations_facet(self) -> str | None:
@@ -72,18 +83,18 @@ class OracleCloudHcmScraper(ApiScraper):
     def selected_categories_facet(self) -> str | None:
         """Facet id for the finder's `selectedCategoriesFacet` filter (job family/
         category, e.g. Software Engineering). `None` omits it."""
-        return None
+        return _facet_id(self.filters.selected_categories_facet)
 
     @property
     def selected_titles_facet(self) -> str | None:
         """Value for the finder's `selectedTitlesFacet` filter (job-title grouping,
         e.g. 'ENG' for Engineering). `None` omits it."""
-        return None
+        return _facet_id(self.filters.selected_titles_facet)
 
     @property
     def selected_posting_dates_facet(self) -> str | None:
         """Value for the finder's `selectedPostingDatesFacet` filter. `None` omits it."""
-        return None
+        return _facet_id(self.filters.selected_posting_dates_facet)
 
     @property
     def list_url(self) -> str:
@@ -163,6 +174,10 @@ class OracleCloudHcmScraper(ApiScraper):
             'description': clean_text(description),
             'location': clean_text(_build_location_text(response_json)),
         }
+
+
+def _facet_id(facet: LabeledId | None) -> str | None:
+    return facet.id if facet is not None else None
 
 
 def _build_location_text(fields: dict) -> str | None:

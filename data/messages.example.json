@@ -1,0 +1,63 @@
+{
+  "short_referral": {
+    "max_length": 300,
+    "lines": [
+      "Hi, I'm {{name}}, {{title}}.",
+      "I'm interested in the {{job_title}} role at {{company_name}} and would appreciate your referral.",
+      "",
+      "{{jobs_block}}",
+      "Resume: {{resume_url}}",
+      "",
+      "Thanks"
+    ]
+  },
+  "long_referral": {
+    "company_fallback": "your organisation",
+    "lines": [
+      "Requesting your kind consideration or referral for {{job_title}} role",
+      "",
+      "Hi,",
+      "",
+      "{{message_intro}}",
+      "",
+      "{{skills_summary}}",
+      "",
+      "My experience in developing reliable and efficient software applications makes me a strong fit for this role. I request your kind referral for the following role{{plural_s}} at {{company}}:",
+      "",
+      "{{jobs_list}}",
+      "",
+      "Please find my resume attached for your reference.",
+      "",
+      "Best regards,",
+      "{{name}}",
+      "{{email}}",
+      "{{phone}}"
+    ]
+  },
+  "email": {
+    "subject_single": "Application for {{job_title}}",
+    "subject_multiple": "Application for {{job_count}} roles",
+    "apply_sentence_single": "I am enthusiastic about the opportunity and would like to apply for the role of {{job_title}} at {{company_name}}.",
+    "apply_sentence_multiple": "I am enthusiastic about these opportunities and would like to apply for the following role{{plural_s}}{{at_company}}:",
+    "lines": [
+      "{{subject}}",
+      "",
+      "Hi,",
+      "",
+      "{{message_intro}}",
+      "",
+      "{{skills_summary}}",
+      "",
+      "My experience in developing reliable and efficient software applications makes me a strong fit for this role. {{apply_sentence}} Thank you for considering my application. Please find my resume attached for your reference.",
+      "",
+      "Resume: {{resume_url}}",
+      "Portfolio: {{links.Portfolio}}",
+      "{{jobs_block}}",
+      "",
+      "Best regards,",
+      "{{name}}",
+      "{{email}}",
+      "{{phone}}"
+    ]
+  }
+}

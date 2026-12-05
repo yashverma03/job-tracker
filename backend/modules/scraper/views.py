@@ -3,14 +3,12 @@ from rest_framework.views import APIView
 
 from common.utils.dto import validate
 from modules.scraper.dto import ScraperNameOptionDTO, ScraperPipelineQueuedDTO, ScraperPipelineTriggerDTO
-from modules.scraper.enums.scraper_name import ScraperName
-from modules.scraper.services.scraper_pipeline_service import trigger_scraper_pipeline
+from modules.scraper.services.scraper_pipeline_service import get_enabled_scraper_options, trigger_scraper_pipeline
 
 
 class TriggerScraperPipelineView(APIView):
     def get(self, request):
-        options = [{'value': value, 'label': label} for value, label in ScraperName.choices]
-        return Response(ScraperNameOptionDTO(options, many=True).data)
+        return Response(ScraperNameOptionDTO(get_enabled_scraper_options(), many=True).data)
 
     def post(self, request):
         data = validate(ScraperPipelineTriggerDTO(data=request.data))

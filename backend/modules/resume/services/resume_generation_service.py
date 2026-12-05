@@ -8,18 +8,15 @@ from django_q.tasks import async_task
 from common.exceptions.api_exceptions import ApiError
 from common.utils.env import get_env
 from modules.ai.utils.ai_log import log_ai_call
+from modules.app_config.services.config_service import get_resume_config, get_resume_input
+from modules.app_config.utils.template_renderer import render_template
 from modules.jobs.enums.job_status import JobStatus
 from modules.jobs.models import Job
 from modules.jobs.services.job_service import list_jobs
 from modules.jobs.types.job_types import JobFilterParams
 from modules.resume.services.resume_pdf_service import render_resume_pdf
 from modules.resume.types.resume_types import ResumeContent, ResumeGenerationOutcome, ResumeInput
-from modules.resume.utils.resume_constants import (
-    DEFAULT_RESUME_ONLY_DOMAINS,
-    DEFAULT_RESUME_PATH,
-    MIN_JOB_DESCRIPTION_LENGTH_FOR_AI,
-)
-from modules.resume.utils.resume_input_loader import load_resume_input
+from modules.resume.utils.resume_constants import DEFAULT_RESUME_PATH
 from modules.resume.utils.text_cleaner import clean_job_description
 
 RESUME_GENERATION_TASK_GROUP = 'resume_generation'
@@ -29,7 +26,7 @@ MAX_ELIGIBLE_JOBS = 10000
 
 def _resume_filename(resume_input: ResumeInput, job_id: int) -> str:
     name_slug = '_'.join(word.capitalize() for word in resume_input.contact.name.split())
-    return f'{name_slug}_Resume_{job_id}.pdf'
+    return render_template(get_resume_config().file_name_pattern, {'name_slug': name_slug, 'job_id': job_id})
 
 
 def _eligible_job_count() -> int:
@@ -58,7 +55,8 @@ def _mark_resume_generated(job: Job) -> None:
 
 def _uses_default_resume_only(job: Job) -> bool:
     hostname = (urlparse(job.url or '').hostname or '').lower()
-    return any(hostname == domain or hostname.endswith(f'.{domain}') for domain in DEFAULT_RESUME_ONLY_DOMAINS)
+    domains = get_resume_config().default_resume_only_domains
+    return any(hostname == domain or hostname.endswith(f'.{domain}') for domain in domains)
 
 
 def _stored_resume_content(job: Job) -> ResumeContent:
@@ -79,7 +77,7 @@ def process_job(job: Job, resume_input: ResumeInput, output_dir: str) -> ResumeG
 
     file_path = os.path.join(output_dir, _resume_filename(resume_input, job.pk))
 
-    if len(clean_job_description(job.description or '')) < MIN_JOB_DESCRIPTION_LENGTH_FOR_AI:
+    if len(clean_job_description(job.description or '')) < get_resume_config().min_job_description_length:
         os.makedirs(output_dir, exist_ok=True)
         shutil.copyfile(DEFAULT_RESUME_PATH, file_path)
         _mark_resume_generated(job)
@@ -142,7 +140,7 @@ def queue_resume_generation_for_job(job_id: int) -> dict:
 
 def render_resume_pdf_for_job(job_id: int) -> ResumeGenerationOutcome:
     job = _get_job_with_description(job_id)
-    resume_input = load_resume_input()
+    resume_input = get_resume_input()
     output_dir = get_env('RESUME_OUTPUT_DIR')
 
     try:
@@ -160,6 +158,6 @@ def render_resume_pdf_for_job(job_id: int) -> ResumeGenerationOutcome:
 
 
 def get_resume_file_path(job_id: int) -> str:
-    resume_input = load_resume_input()
+    resume_input = get_resume_input()
     output_dir = get_env('RESUME_OUTPUT_DIR')
     return os.path.join(output_dir, _resume_filename(resume_input, job_id))

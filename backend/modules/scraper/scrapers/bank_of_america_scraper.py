@@ -1,5 +1,6 @@
 from bs4 import BeautifulSoup
 
+from modules.app_config.types.config_types import StrictConfigModel
 from modules.jobs.utils.url_cleaner import clean_job_url
 from modules.scraper.base.api_scraper import ApiScraper
 from modules.scraper.enums.scraper_name import ScraperName
@@ -12,19 +13,22 @@ BASE_URL = 'https://careers.bankofamerica.com'
 COMPANY_NAME = 'Bank of America'
 PAGE_SIZE = 5000
 
-DEFAULT_SEARCH_FILTERS = {
-    'filters': 'area=Technology',
-    'sort': 'newest',
-    'search': 'jobsByLocation',
-    'searchstring': 'India',
-}
+
+class BankOfAmericaFilters(StrictConfigModel):
+    filters: str
 
 
 @register_scraper
 class BankOfAmericaScraper(ApiScraper):
+    filters_model = BankOfAmericaFilters
+
     @property
     def name(self) -> ScraperName:
         return ScraperName.BANK_OF_AMERICA
+
+    @property
+    def company_name(self) -> str:
+        return COMPANY_NAME
 
     @property
     def page_size(self) -> int:
@@ -39,7 +43,14 @@ class BankOfAmericaScraper(ApiScraper):
         return BASE_URL
 
     def build_list_params(self, start: int) -> dict:
-        return {**DEFAULT_SEARCH_FILTERS, 'start': start, 'rows': PAGE_SIZE}
+        return {
+            'filters': self.filters.filters,
+            'sort': 'newest',
+            'search': 'jobsByLocation',
+            'searchstring': 'India',
+            'start': start,
+            'rows': PAGE_SIZE,
+        }
 
     def parse_list_items(self, response_json: dict) -> list[dict]:
         return response_json.get('jobsList') or []

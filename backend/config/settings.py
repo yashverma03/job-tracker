@@ -52,6 +52,7 @@ INSTALLED_APPS = [
     'corsheaders',
     'django_q',
     'modules.ai_scoring',
+    'modules.app_config',
     'modules.company',
     'modules.jobs',
     'modules.resume',

@@ -1,0 +1,171 @@
+{
+  "limits": {
+    "summary_min_chars": 111,
+    "summary_max_chars": 220,
+    "bullet_min_count": 1,
+    "bullet_max_count": 5,
+    "bullet_min_chars": 30,
+    "bullet_max_chars": 220,
+    "max_skills": 20,
+    "skill_max_chars": 40
+  },
+  "min_job_description_length": 50,
+  "default_resume_only_domains": [
+    "wellfound.com"
+  ],
+  "file_name_pattern": "{{name_slug}}_Resume_{{job_id}}.pdf",
+  "pdf_title": "{{name}} Resume",
+  "page": {
+    "size": "A4",
+    "margin_inches": 0.45,
+    "max_pages": 1
+  },
+  "fonts": {
+    "Cambria": {
+      "regular": "/usr/share/fonts/truetype/crosextra/Caladea-Regular.ttf",
+      "bold": "/usr/share/fonts/truetype/crosextra/Caladea-Bold.ttf",
+      "italic": null
+    },
+    "Calibri": {
+      "regular": "/usr/share/fonts/truetype/crosextra/Carlito-Regular.ttf",
+      "bold": "/usr/share/fonts/truetype/crosextra/Carlito-Bold.ttf",
+      "italic": "/usr/share/fonts/truetype/crosextra/Carlito-Italic.ttf"
+    },
+    "TimesNewRoman": {
+      "regular": "/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf",
+      "bold": "/usr/share/fonts/truetype/liberation/LiberationSerif-Bold.ttf",
+      "italic": null
+    }
+  },
+  "theme": {
+    "styles": {
+      "name": {
+        "font_name": "TimesNewRoman-Bold",
+        "font_size": 16,
+        "leading": null,
+        "alignment": 1,
+        "space_before": null,
+        "space_after": 14,
+        "left_indent": null,
+        "bullet_indent": null,
+        "bullet_font_name": null,
+        "text_color": null
+      },
+      "contact": {
+        "font_name": "Calibri",
+        "font_size": 9,
+        "leading": null,
+        "alignment": 1,
+        "space_before": null,
+        "space_after": null,
+        "left_indent": null,
+        "bullet_indent": null,
+        "bullet_font_name": null,
+        "text_color": "#333333"
+      },
+      "heading": {
+        "font_name": "Cambria-Bold",
+        "font_size": 12,
+        "leading": null,
+        "alignment": null,
+        "space_before": 22,
+        "space_after": 6,
+        "left_indent": null,
+        "bullet_indent": null,
+        "bullet_font_name": null,
+        "text_color": null
+      },
+      "body": {
+        "font_name": "Calibri",
+        "font_size": 11,
+        "leading": 13,
+        "alignment": null,
+        "space_before": null,
+        "space_after": null,
+        "left_indent": null,
+        "bullet_indent": null,
+        "bullet_font_name": null,
+        "text_color": null
+      },
+      "bullet": {
+        "font_name": "Calibri",
+        "font_size": 11,
+        "leading": 13,
+        "alignment": null,
+        "space_before": null,
+        "space_after": 2,
+        "left_indent": 16,
+        "bullet_indent": 2,
+        "bullet_font_name": "Calibri",
+        "text_color": null
+      },
+      "role": {
+        "font_name": "Calibri-Bold",
+        "font_size": 11,
+        "leading": null,
+        "alignment": null,
+        "space_before": null,
+        "space_after": null,
+        "left_indent": null,
+        "bullet_indent": null,
+        "bullet_font_name": null,
+        "text_color": null
+      },
+      "date": {
+        "font_name": "Calibri-Italic",
+        "font_size": 10,
+        "leading": null,
+        "alignment": 2,
+        "space_before": null,
+        "space_after": null,
+        "left_indent": null,
+        "bullet_indent": null,
+        "bullet_font_name": null,
+        "text_color": "#333333"
+      }
+    },
+    "link_color": "#1a56db",
+    "divider_color": "#999999",
+    "bullet_char": "●"
+  },
+  "contact_line": [
+    "links.Portfolio",
+    "email",
+    "phone",
+    "links.LinkedIn",
+    "links.GitHub",
+    "links.GFG",
+    "links.LeetCode"
+  ],
+  "row_formats": {
+    "experience": "{{title}} | {{company}}",
+    "education": "{{degree}}, {{institution}}"
+  },
+  "sections": [
+    {
+      "type": "summary",
+      "heading": "SUMMARY",
+      "enabled": true
+    },
+    {
+      "type": "experience",
+      "heading": "EXPERIENCE",
+      "enabled": true
+    },
+    {
+      "type": "skills",
+      "heading": "SKILLS",
+      "enabled": true
+    },
+    {
+      "type": "certifications",
+      "heading": "CERTIFICATIONS",
+      "enabled": true
+    },
+    {
+      "type": "education",
+      "heading": "EDUCATION",
+      "enabled": true
+    }
+  ]
+}

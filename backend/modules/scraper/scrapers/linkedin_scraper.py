@@ -8,6 +8,7 @@ from curl_cffi import requests
 
 from common.utils.env import get_env
 from common.utils.http import get_with_retry, parse_retry_after, post_with_retry
+from modules.app_config.types.config_types import StrictConfigModel
 from modules.jobs.utils.url_cleaner import clean_job_url, extract_linkedin_job_id
 from modules.scraper.base.base_scraper import BaseScraper
 from modules.scraper.enums.scraper_name import ScraperName
@@ -38,11 +39,10 @@ PROXY_PORT_ENV_KEY = 'SCRAPER_PROXY_PORT'
 PROXY_USERNAME_ENV_KEY = 'SCRAPER_PROXY_USERNAME'
 PROXY_PASSWORD_ENV_KEY = 'SCRAPER_PROXY_PASSWORD'
 
-DEFAULT_SEARCH_FILTERS = {
-    'keywords': 'software',
-    'location': 'India',
-    'f_E': '2,3,4',
-}
+
+class LinkedInFilters(StrictConfigModel):
+    keywords: str
+    experience_levels: str
 
 
 def _search_page_url(search_filters: dict) -> str:
@@ -136,6 +136,8 @@ class _ProxyLane:
 
 @register_scraper
 class LinkedInScraper(BaseScraper):
+    filters_model = LinkedInFilters
+
     @property
     def name(self) -> ScraperName:
         return ScraperName.LINKEDIN
@@ -200,7 +202,13 @@ class LinkedInScraper(BaseScraper):
 
     def _fetch_listing_html(self, start: int, time_range_hours: int) -> str:
         time_range_seconds = time_range_hours * SECONDS_PER_HOUR
-        search_filters = {**DEFAULT_SEARCH_FILTERS, 'f_TPR': f'r{time_range_seconds}', 'original_referer': ''}
+        search_filters = {
+            'keywords': self.filters.keywords,
+            'location': 'India',
+            'f_E': self.filters.experience_levels,
+            'f_TPR': f'r{time_range_seconds}',
+            'original_referer': '',
+        }
         params = {**search_filters, 'start': start}
         referer = _search_page_url(search_filters)
         wait_between_requests()

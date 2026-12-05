@@ -6,16 +6,6 @@ HOST = 'apply.hp.com'
 COMPANY_NAME = 'HP'
 DOMAIN = 'hp.com'
 
-JOB_CATEGORIES = [
-    'data & information technology',
-    'software',
-    'engineering',
-    'services',
-    'technical',
-    'engineering services',
-]
-SENIORITY_LEVELS = ['graduate', 'experienced']
-
 
 @register_scraper
 class HpScraper(EightfoldScraper):
@@ -34,11 +24,3 @@ class HpScraper(EightfoldScraper):
     @property
     def domain(self) -> str:
         return DOMAIN
-
-    @property
-    def job_categories(self) -> list[str]:
-        return JOB_CATEGORIES
-
-    @property
-    def seniority_levels(self) -> list[str]:
-        return SENIORITY_LEVELS

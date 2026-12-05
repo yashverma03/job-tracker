@@ -5,7 +5,6 @@ from modules.scraper.scrapers.registry import register_scraper
 BOARD_TOKEN = 'airbnb'
 COMPANY_NAME = 'Airbnb'
 ALLOWED_COUNTRIES = {'india'}
-ALLOWED_DEPARTMENTS = {'software engineering', 'engineering & technology'}
 
 
 @register_scraper
@@ -25,7 +24,3 @@ class AirbnbScraper(GreenhouseScraper):
     @property
     def allowed_countries(self) -> set[str]:
         return ALLOWED_COUNTRIES
-
-    @property
-    def allowed_departments(self) -> set[str]:
-        return ALLOWED_DEPARTMENTS

@@ -1,0 +1,15 @@
+from django.db import migrations
+
+
+class Migration(migrations.Migration):
+
+    dependencies = [
+        ('company', '0005_company_has_scraper'),
+    ]
+
+    operations = [
+        migrations.RemoveField(
+            model_name='company',
+            name='has_scraper',
+        ),
+    ]

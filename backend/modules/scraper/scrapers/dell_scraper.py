@@ -8,8 +8,6 @@ COMPANY_NAME = 'Dell'
 JOB_URL_TEMPLATE = 'https://enterpriseplatform.dell.com/hcmUI/CandidateExperience/en/sites/careers/job/{job_id}'
 
 SELECTED_LOCATIONS_FACET = '300000000471053'  # India
-SELECTED_TITLES_FACET = 'DATA SCIENCE & ANALYTICS;INFORMATION TECHNOLOGY;ENGREDEV;PROFESSIONAL SERVICES'
-SELECTED_POSTING_DATES_FACET = '30'  # Less than 30 days
 
 
 @register_scraper
@@ -37,11 +35,3 @@ class DellScraper(OracleCloudHcmScraper):
     @property
     def selected_locations_facet(self) -> str | None:
         return SELECTED_LOCATIONS_FACET
-
-    @property
-    def selected_titles_facet(self) -> str | None:
-        return SELECTED_TITLES_FACET
-
-    @property
-    def selected_posting_dates_facet(self) -> str | None:
-        return SELECTED_POSTING_DATES_FACET

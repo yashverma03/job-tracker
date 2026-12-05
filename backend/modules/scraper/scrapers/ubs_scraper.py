@@ -1,3 +1,4 @@
+from modules.app_config.types.config_types import StrictConfigModel
 from modules.scraper.base.brassring_scraper import BrassringScraper
 from modules.scraper.enums.scraper_name import ScraperName
 from modules.scraper.scrapers.registry import register_scraper
@@ -7,19 +8,20 @@ PARTNER_ID = '25008'
 SITE_ID = '5012'
 COMPANY_NAME = 'UBS'
 
-FACET_FILTERS = {
-    'formtext2': ['Hyderabad', 'Mumbai', 'Pune'],  # City
-    'formtext21': [  # Function Category
-        'Digital',
-        'Information Technology (IT)',
-        'Product management and development',
-    ],
-}
+CITY_FACET = 'formtext2'
+FUNCTION_CATEGORY_FACET = 'formtext21'
 EXCLUDED_DESCRIPTION_LABELS = {'about us', 'join us', 'disclaimer / policy statements'}
+
+
+class UbsFilters(StrictConfigModel):
+    cities: list[str]
+    function_categories: list[str]
 
 
 @register_scraper
 class UbsScraper(BrassringScraper):
+    filters_model = UbsFilters
+
     @property
     def name(self) -> ScraperName:
         return ScraperName.UBS
@@ -42,7 +44,7 @@ class UbsScraper(BrassringScraper):
 
     @property
     def facet_filters(self) -> dict[str, list[str]]:
-        return FACET_FILTERS
+        return {CITY_FACET: self.filters.cities, FUNCTION_CATEGORY_FACET: self.filters.function_categories}
 
     @property
     def excluded_description_labels(self) -> set[str]:

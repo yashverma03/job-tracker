@@ -1,5 +1,6 @@
 import logging
 import os
+import shutil
 import subprocess
 import time
 from collections.abc import Callable
@@ -7,8 +8,6 @@ from collections.abc import Callable
 from common.utils.duration import format_duration
 
 logger = logging.getLogger(__name__)
-
-_RUNTIME_DIR = f'/run/user/{os.getuid()}'
 
 
 class NotificationManager:
@@ -52,16 +51,21 @@ class NotificationManager:
 
     @staticmethod
     def _run(command: list[str], width: int | None, height: int | None) -> None:
+        if shutil.which('zenity') is None:
+            logger.warning('zenity is not installed; skipping the desktop notification.')
+            return
+
         if width is not None:
             command += ['--width', str(width)]
         if height is not None:
             command += ['--height', str(height)]
 
         # Cron/@reboot processes have no desktop session variables, so zenity can't find the display.
+        runtime_dir = f'/run/user/{os.getuid()}'
         env = os.environ.copy()
-        env.setdefault('XDG_RUNTIME_DIR', _RUNTIME_DIR)
+        env.setdefault('XDG_RUNTIME_DIR', runtime_dir)
         env.setdefault('WAYLAND_DISPLAY', 'wayland-0')
-        env.setdefault('DBUS_SESSION_BUS_ADDRESS', f'unix:path={_RUNTIME_DIR}/bus')
+        env.setdefault('DBUS_SESSION_BUS_ADDRESS', f'unix:path={runtime_dir}/bus')
 
         # Detached and non-blocking: the dialog stays open until dismissed.
         subprocess.Popen(command, env=env, start_new_session=True, stdin=subprocess.DEVNULL)

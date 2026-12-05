@@ -9,7 +9,6 @@ JOB_URL_TEMPLATE = 'https://jobs.akamai.com/en/sites/CX_1/job/{job_id}'
 PAGE_SIZE = 25
 
 SELECTED_LOCATIONS_FACET = '300000000469285'  # India
-SELECTED_TITLES_FACET = 'ENG'  # Engineering
 
 
 @register_scraper
@@ -41,7 +40,3 @@ class AkamaiScraper(OracleCloudHcmScraper):
     @property
     def selected_locations_facet(self) -> str | None:
         return SELECTED_LOCATIONS_FACET
-
-    @property
-    def selected_titles_facet(self) -> str | None:
-        return SELECTED_TITLES_FACET

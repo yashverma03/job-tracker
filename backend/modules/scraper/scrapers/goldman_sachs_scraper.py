@@ -1,3 +1,4 @@
+from modules.app_config.types.config_types import StrictConfigModel
 from modules.jobs.utils.url_cleaner import clean_job_url
 from modules.scraper.base.api_scraper import ApiScraper
 from modules.scraper.enums.scraper_name import ScraperName
@@ -53,45 +54,33 @@ query GetRoleById($externalSourceId: String!, $externalSourceFetch: Boolean) {
 }
 """
 
-SEARCH_FILTERS = [
-    {
-        'filterCategoryType': 'EXPERIENCE_LEVEL',
-        'filters': [{'filter': 'Analyst', 'subFilters': []}],
-    },
-    {
-        'filterCategoryType': 'JOB_FUNCTION',
-        'filters': [{'filter': 'Software Engineering', 'subFilters': []}],
-    },
-    {
-        'filterCategoryType': 'LOCATION',
-        'filters': [
-            {
-                'filter': 'India',
-                'subFilters': [
-                    {
-                        'filter': 'Karnataka',
-                        'subFilters': [{'filter': 'Bengaluru', 'subFilters': []}],
-                    },
-                    {
-                        'filter': 'Maharashtra',
-                        'subFilters': [{'filter': 'Mumbai', 'subFilters': []}],
-                    },
-                    {
-                        'filter': 'Telangana',
-                        'subFilters': [{'filter': 'Hyderabad', 'subFilters': []}],
-                    },
-                ],
-            }
-        ],
-    },
-]
+
+class GoldmanSachsLocation(StrictConfigModel):
+    state: str
+    cities: list[str]
+
+
+class GoldmanSachsFilters(StrictConfigModel):
+    experience_levels: list[str]
+    job_functions: list[str]
+    locations: list[GoldmanSachsLocation]
+
+
+def _filter_values(values: list[str]) -> list[dict]:
+    return [{'filter': value, 'subFilters': []} for value in values]
 
 
 @register_scraper
 class GoldmanSachsScraper(ApiScraper):
+    filters_model = GoldmanSachsFilters
+
     @property
     def name(self) -> ScraperName:
         return ScraperName.GOLDMAN_SACHS
+
+    @property
+    def company_name(self) -> str:
+        return COMPANY_NAME
 
     @property
     def page_size(self) -> int:
@@ -113,12 +102,23 @@ class GoldmanSachsScraper(ApiScraper):
                 'searchQueryInput': {
                     'page': {'pageSize': self.page_size, 'pageNumber': start // self.page_size},
                     'sort': {'sortStrategy': 'POSTED_DATE', 'sortOrder': 'DESC'},
-                    'filters': SEARCH_FILTERS,
+                    'filters': self._search_filters(),
                     'experiences': ['EARLY_CAREER', 'PROFESSIONAL'],
                     'searchTerm': '',
                 }
             },
         }
+
+    def _search_filters(self) -> list[dict]:
+        filters = self.filters
+        india_sub_filters = [
+            {'filter': location.state, 'subFilters': _filter_values(location.cities)} for location in filters.locations
+        ]
+        return [
+            {'filterCategoryType': 'EXPERIENCE_LEVEL', 'filters': _filter_values(filters.experience_levels)},
+            {'filterCategoryType': 'JOB_FUNCTION', 'filters': _filter_values(filters.job_functions)},
+            {'filterCategoryType': 'LOCATION', 'filters': [{'filter': 'India', 'subFilters': india_sub_filters}]},
+        ]
 
     def parse_list_items(self, response_json: dict) -> list[dict]:
         return response_json.get('data', {}).get('roleSearch', {}).get('items', [])

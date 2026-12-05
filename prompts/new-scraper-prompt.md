@@ -114,11 +114,14 @@ host/tenant/site and search-scoping facet IDs differ.
   every scraper. If extending a platform base class instead, these hooks are already
   implemented there too — implement only its config properties.
 - **Filters stay the same conceptually** (software/backend roles, India, full-time) —
-  translate them into whatever query parameters this API uses, following the
-  `DEFAULT_SEARCH_FILTERS` pattern used by existing `ApiScraper` subclasses. Reuse the
-  existing `modules/scraper/utils/job_filter.py` title/location exclusion lists for the
-  post-fetch filtering (this happens automatically via `BaseScraper`); don't duplicate
-  that list per-scraper.
+  translate them into whatever query parameters this API uses. Keep India and the
+  request plumbing (host, endpoint, sort, fixed params) in code; put the user-specific
+  filters (job families, departments, categories, keywords, experience levels, etc.) in
+  a `filters_model` (a `StrictConfigModel` subclass, see e.g. `SapFilters` or
+  `WorkdayFilters`) read through `self.filters`, keeping any human-readable label next to
+  an opaque ID as a `LabeledId`. Build the params dict in the exact key order the site
+  sends. The title/location exclusion lists live in `data/job-filters.json`
+  and are applied automatically via `BaseScraper`; don't duplicate them per-scraper.
 - **Pagination**: only the page/offset (and, if supported, a date/since parameter) should
   change between requests — keep the rest of the query params constant across pages,
   merging a fixed filter dict with the paging offset in `build_list_params`.
@@ -264,28 +267,23 @@ site. The user will test it.
 
 ## Do not touch
 
-- `modules/scraper/utils/job_filter.py` exclusion lists (reuse, don't fork)
+- The exclusion lists in `data/job-filters.json` and the matching in `modules/scraper/utils/job_filter.py` (reuse, don't fork)
 - `BaseScraper.run` / `_passes_pre_detail_filter` / `_process_listing` and any
   referral-status logic they call
 - `modules/jobs/services/job_service.py` / `job_unique_key_service.py`
 - `Job.id` (the primary key) — never set or modify it
 - Do not run any Django migration — this task shouldn't need a schema change.
 
-## Last step: flag the company as scraped
+## Last step: add the scraper to scrapers.json
 
 Once the scraper is implemented (registered and passing your standalone API checks
-above), the very last thing to do is mark it in the `Company` model
-(`modules/company/models/company.py`, `db_table = "companies"`) — a plain SQL/ORM
-update, not application code:
+above), the very last thing to do is add its entry to both `data/scrapers.json` and
+`data/scrapers.example.json` (no DB change):
 
-- Match the company by its normalized name (case-insensitive, trimmed comparison
-  against `Company.name`) against the scraper's company name — do not do a raw
-  exact-string match, since casing/whitespace may differ between the scraper name and
-  the stored `name`.
-- Confirm the match resolves to **exactly one** row. If zero or more than one company
-  match, stop and report it instead of guessing which row to update.
-- Set that single row's `has_scraper` to `True` (it's already `BooleanField(default=False)`
-  on the model — no migration needed).
-- Do this as a one-off update (e.g. `Company.objects.get(name__iexact=...)` in the
-  Django shell, or an equivalent single UPDATE query) — don't add new code/services for
-  it.
+- `name`: the new `ScraperName` value; `enabled`: `true`.
+- `company_names`: the company's name as stored in `Company.name` (look it up
+  read-only; casing/whitespace may differ), plus any aliases the aggregators use (e.g.
+  "Amazon Web Services (AWS)" next to "Amazon"). The name the scraper stores on its jobs
+  must be in this list. Aggregator scrapers (LinkedIn, Wellfound, ...) skip jobs from
+  these companies, so the dedicated scraper is the only source for them.
+- `filters`: the values for the scraper's `filters_model` (`{}` if it has none).

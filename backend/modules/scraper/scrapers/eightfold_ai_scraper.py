@@ -19,11 +19,3 @@ class EightfoldAiScraper(EightfoldScraper):
     @property
     def domain(self) -> str:
         return DOMAIN
-
-    @property
-    def departments(self) -> list[str]:
-        return ['Engineering']
-
-    @property
-    def seniority_levels(self) -> list[str]:
-        return ['1', '2']

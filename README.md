@@ -72,3 +72,36 @@ npm run dev
 
 The app is then available at `http://localhost:20002`, calling the API at
 `http://localhost:20001`.
+
+## Setup for a new user
+
+Everything personal lives in five gitignored JSON files in `data/`, each with a checked-in
+`*.example.json` next to it. Copy each example and fill it in before starting the backend:
+
+```bash
+cd data
+cp resume-input.example.json resume-input.json
+cp scrapers.example.json scrapers.json
+cp job-filters.example.json job-filters.json
+cp messages.example.json messages.json
+cp resume-config.example.json resume-config.json
+```
+
+| File | Controls |
+|------|----------|
+| `resume-input.json` | Who you are: contact details, `message_intro` (the "I'm a ..." sentence used in messages), `links` (label + URL, in the order shown on the resume), experience range, summaries, experience, skills, certifications, education. |
+| `scrapers.json` | Which scrapers run (`enabled`), the company names each one covers (`company_names`, including aliases, so LinkedIn/Wellfound skip those companies), and each scraper's search `filters`. |
+| `job-filters.json` | Title words and location substrings applied to every scraper's jobs (`excluded_title_words`, `allowed_location_substrings`). |
+| `messages.json` | The short referral, long referral and email templates. |
+| `resume-config.json` | Resume length limits, page size and margins, fonts, colours, contact line order, section order and headings, PDF file name. |
+
+- If a file is missing, is not valid JSON or fails the schema check, any request or task that needs it fails with a message listing every problem.
+- Multi-line text is an array of lines (`"lines": [...]`), one item per line; use `""` for a blank line.
+- `{{name}}` placeholders are filled in at runtime. In `scrapers.json`, `{{profile.<field>}}` takes a value from `resume-input.json` (e.g. `{{profile.years_of_experience}}`). Message templates can use the contact fields, `{{skills_summary}}`, `{{links.<label>}}` and the job values the default templates already use.
+- City preferences exist twice: `allowed_location_substrings` in `job-filters.json` (all scrapers) and per-scraper city/office IDs (e.g. Barclays, Cisco, Expedia, Goldman Sachs, Bloomberg, UBS). Update both.
+- Fonts: the default `resume-config.json` points at Linux font files (`fonts-crosextra-caladea`, `fonts-crosextra-carlito`, `fonts-liberation`). Change the paths if your fonts live elsewhere.
+- Desktop notifications use `zenity`; without it they are skipped with a warning.
+
+### Finding filter IDs for a careers site
+
+Most filters are site-specific IDs (Workday facet hashes, Oracle facet IDs, Radancy facet IDs), stored as `{ "id": ..., "label": ... }`. Only `id` is sent; `label` is a note for you (`null` when unknown). To find an ID, open the company's careers site, apply the filter in its UI, and read the request in the browser's Network tab (e.g. Workday's `appliedFacets` in the `/jobs` POST body, Oracle's `selectedTitlesFacet` inside the `finder` query parameter). India is always applied in code where the site needs it.

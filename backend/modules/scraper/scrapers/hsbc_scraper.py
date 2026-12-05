@@ -1,3 +1,4 @@
+from modules.app_config.types.config_types import StrictConfigModel
 from modules.jobs.utils.url_cleaner import clean_job_url
 from modules.scraper.base.api_scraper import ApiScraper
 from modules.scraper.enums.scraper_name import ScraperName
@@ -13,18 +14,22 @@ COMPANY_NAME = 'HSBC'
 DOMAIN = 'hsbc.com'
 PAGE_SIZE = 10  # fixed server-side, `num` is ignored
 
-DEFAULT_SEARCH_FILTERS = {
-    'domain': DOMAIN,
-    'location': 'India',
-    'department': 'Technology',
-}
+
+class HsbcFilters(StrictConfigModel):
+    department: str
 
 
 @register_scraper
 class HsbcScraper(ApiScraper):
+    filters_model = HsbcFilters
+
     @property
     def name(self) -> ScraperName:
         return ScraperName.HSBC
+
+    @property
+    def company_name(self) -> str:
+        return COMPANY_NAME
 
     @property
     def page_size(self) -> int:
@@ -39,7 +44,7 @@ class HsbcScraper(ApiScraper):
         return DETAIL_URL_TEMPLATE
 
     def build_list_params(self, start: int) -> dict:
-        return {**DEFAULT_SEARCH_FILTERS, 'start': start}
+        return {'domain': DOMAIN, 'location': 'India', 'department': self.filters.department, 'start': start}
 
     def parse_list_items(self, response_json: dict) -> list[dict]:
         return response_json.get('positions') or []

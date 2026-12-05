@@ -1,16 +1,31 @@
+import {
+  renderLines,
+  renderTemplate,
+  type TemplateValues,
+} from '../../../common/utils/template.utils';
+import type { AppConfigResponse } from '../interfaces/config.interfaces';
 import type { Job } from '../types/job.types';
-import profileData from '../../../../../data/resume-input.json';
 
-const PROFILE_NAME = profileData.contact.name;
-const PROFILE_TITLE = profileData.contact.title;
-const PROFILE_EMAIL = profileData.contact.email;
-const PROFILE_PHONE = profileData.contact.phone;
-const PROFILE_PORTFOLIO_URL = profileData.contact.portfolio_url;
-const PROFILE_RESUME_URL = profileData.contact.resume_url;
-const PROFILE_EXPERIENCE_SUMMARY = profileData.base_summary;
-const PROFILE_SKILLS_SUMMARY = profileData.skills_summary;
+function profileValues(config: AppConfigResponse): TemplateValues {
+  const { contact } = config;
+  const links = Object.fromEntries(
+    contact.links.map((link) => [`links.${link.label}`, link.url]),
+  );
+  return {
+    name: contact.name,
+    title: contact.title,
+    message_intro: contact.messageIntro,
+    resume_url: contact.resumeUrl,
+    email: contact.email,
+    phone: contact.phone,
+    skills_summary: config.skillsSummary,
+    ...links,
+  };
+}
 
-const PROFILE_INTRO_SENTENCE = `I'm a ${PROFILE_TITLE}${PROFILE_EXPERIENCE_SUMMARY.slice(PROFILE_EXPERIENCE_SUMMARY.indexOf(' with '))}.`;
+function pluralSuffix(jobs: Job[]): string {
+  return jobs.length > 1 ? 's' : '';
+}
 
 function assertJobsHaveRequiredFields(jobs: Job[]): void {
   requireField(jobs, (job) => Boolean(job.title), 'job title');
@@ -82,8 +97,6 @@ function sharedCompanyName(jobs: Job[]): string | null {
   return allSameCompany ? first.companyName : null;
 }
 
-const SHORT_REFERRAL_MESSAGE_MAX_LENGTH = 300;
-
 type ShortMessageMode = 'urlAndId' | 'urlOnly' | 'idOnly';
 
 function buildShortReferralJobsBlock(
@@ -110,111 +123,101 @@ function buildShortReferralJobsBlock(
         .join('\n')}`;
 }
 
-function buildShortReferralMessage(jobs: Job[], mode: ShortMessageMode): string {
+function buildShortReferralMessage(
+  jobs: Job[],
+  mode: ShortMessageMode,
+  config: AppConfigResponse,
+): string {
   const [firstJob] = jobs;
 
-  const jobsBlock = buildShortReferralJobsBlock(jobs, mode);
-
-  return `
-Hi, I'm ${PROFILE_NAME}, ${PROFILE_TITLE}.
-I'm interested in the ${firstJob.title} role at ${firstJob.companyName} and would appreciate your referral.
-
-${jobsBlock}
-Resume: ${PROFILE_RESUME_URL}
-
-Thanks
-`.trim();
+  return renderLines(config.messages.shortReferral.lines, {
+    ...profileValues(config),
+    job_title: firstJob.title ?? '',
+    company_name: firstJob.companyName ?? '',
+    jobs_block: buildShortReferralJobsBlock(jobs, mode),
+  }).trim();
 }
 
-export function getShortReferralMessage(jobs: Job[]): string {
+export function getShortReferralMessage(
+  jobs: Job[],
+  config: AppConfigResponse,
+): string {
   if (jobs.length === 0) return '';
   assertJobsHaveRequiredFields(jobs);
 
+  const { maxLength } = config.messages.shortReferral;
   const allHaveUrl = jobs.every((job) => Boolean(effectiveUrl(job)));
 
   if (allHaveUrl) {
-    const withUrlAndId = buildShortReferralMessage(jobs, 'urlAndId');
-    if (withUrlAndId.length <= SHORT_REFERRAL_MESSAGE_MAX_LENGTH) {
+    const withUrlAndId = buildShortReferralMessage(jobs, 'urlAndId', config);
+    if (withUrlAndId.length <= maxLength) {
       return withUrlAndId;
     }
 
-    const withUrlOnly = buildShortReferralMessage(jobs, 'urlOnly');
-    if (withUrlOnly.length <= SHORT_REFERRAL_MESSAGE_MAX_LENGTH) {
+    const withUrlOnly = buildShortReferralMessage(jobs, 'urlOnly', config);
+    if (withUrlOnly.length <= maxLength) {
       return withUrlOnly;
     }
   }
 
-  return buildShortReferralMessage(jobs, 'idOnly');
+  return buildShortReferralMessage(jobs, 'idOnly', config);
 }
 
-export function getLongReferralMessage(jobs: Job[]): string {
+export function getLongReferralMessage(
+  jobs: Job[],
+  config: AppConfigResponse,
+): string {
   if (jobs.length === 0) return '';
   assertJobsHaveRequiredFields(jobs);
 
-  const jobsList = formatJobsList(jobs);
-  const company = sharedCompanyName(jobs) ?? 'your organisation';
-  const firstJobTitle = jobs[0].title;
+  const { longReferral } = config.messages;
 
-  return `
-Requesting your kind consideration or referral for ${firstJobTitle} role
-
-Hi,
-
-${PROFILE_INTRO_SENTENCE}
-
-${PROFILE_SKILLS_SUMMARY}
-
-My experience in developing reliable and efficient software applications makes me a strong fit for this role. I request your kind referral for the following role${jobs.length > 1 ? 's' : ''} at ${company}:
-
-${jobsList}
-
-Please find my resume attached for your reference.
-
-Best regards,
-${PROFILE_NAME}
-${PROFILE_EMAIL}
-${PROFILE_PHONE}
-`.trim();
+  return renderLines(longReferral.lines, {
+    ...profileValues(config),
+    job_title: jobs[0].title ?? '',
+    plural_s: pluralSuffix(jobs),
+    company: sharedCompanyName(jobs) ?? longReferral.companyFallback,
+    jobs_list: formatJobsList(jobs),
+  }).trim();
 }
 
-export function getEmailMessage(jobs: Job[]): string {
+export function getEmailMessage(
+  jobs: Job[],
+  config: AppConfigResponse,
+): string {
   if (jobs.length === 0) return '';
   assertJobsHaveRequiredFields(jobs);
 
+  const { email } = config.messages;
   const isSingle = jobs.length === 1;
   const [firstJob] = jobs;
   const company = sharedCompanyName(jobs);
 
-  const subject = isSingle
-    ? `Application for ${firstJob.title}`
-    : `Application for ${jobs.length} roles`;
+  const jobValues: TemplateValues = {
+    job_title: firstJob.title ?? '',
+    company_name: firstJob.companyName ?? '',
+    job_count: jobs.length,
+    plural_s: pluralSuffix(jobs),
+    at_company: company ? ` at ${company}` : '',
+  };
 
-  const applySentence = isSingle
-    ? `I am enthusiastic about the opportunity and would like to apply for the role of ${firstJob.title} at ${firstJob.companyName}.`
-    : `I am enthusiastic about these opportunities and would like to apply for the following role${jobs.length > 1 ? 's' : ''}${company ? ` at ${company}` : ''}:`;
+  const subject = renderTemplate(
+    isSingle ? email.subjectSingle : email.subjectMultiple,
+    jobValues,
+  );
+  const applySentence = renderTemplate(
+    isSingle ? email.applySentenceSingle : email.applySentenceMultiple,
+    jobValues,
+  );
 
   const jobsBlock = isSingle
     ? singleJobLine(firstJob)
     : `Jobs:\n${formatJobsList(jobs)}`;
 
-  return `
-${subject}
-
-Hi,
-
-${PROFILE_INTRO_SENTENCE}
-
-${PROFILE_SKILLS_SUMMARY}
-
-My experience in developing reliable and efficient software applications makes me a strong fit for this role. ${applySentence} Thank you for considering my application. Please find my resume attached for your reference.
-
-Resume: ${PROFILE_RESUME_URL}
-Portfolio: ${PROFILE_PORTFOLIO_URL}
-${jobsBlock}
-
-Best regards,
-${PROFILE_NAME}
-${PROFILE_EMAIL}
-${PROFILE_PHONE}
-`.trim();
+  return renderLines(email.lines, {
+    ...profileValues(config),
+    subject,
+    apply_sentence: applySentence,
+    jobs_block: jobsBlock,
+  }).trim();
 }

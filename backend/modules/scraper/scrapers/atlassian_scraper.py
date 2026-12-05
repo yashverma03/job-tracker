@@ -5,8 +5,7 @@ from modules.scraper.scrapers.registry import register_scraper
 LISTINGS_URL = 'https://www.atlassian.com/endpoint/careers/listings'
 JOB_URL_TEMPLATE = 'https://www.atlassian.com/company/careers/details/{job_id}'
 COMPANY_NAME = 'Atlassian'
-ALLOWED_CATEGORIES = {'engineering', 'security'}
-LOCATION_KEYWORDS = ('india', 'remote')
+INDIA_LOCATION_KEYWORD = 'india'
 
 
 @register_scraper
@@ -28,9 +27,5 @@ class AtlassianScraper(IcimsScraper):
         return COMPANY_NAME
 
     @property
-    def allowed_categories(self) -> set[str]:
-        return ALLOWED_CATEGORIES
-
-    @property
     def location_keywords(self) -> tuple[str, ...]:
-        return LOCATION_KEYWORDS
+        return (INDIA_LOCATION_KEYWORD, *self.filters.location_keywords)
