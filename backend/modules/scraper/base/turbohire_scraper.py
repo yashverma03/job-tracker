@@ -157,7 +157,7 @@ def _build_location_text(raw_location: str | None) -> str | None:
     if not raw_location:
         return None
     try:
-        locations = json.loads(raw_location)
+        locations = json.loads(raw_location, strict=False)
     except (TypeError, ValueError):
         return raw_location
     addresses = [location.get('Address') for location in locations if isinstance(location, dict)]

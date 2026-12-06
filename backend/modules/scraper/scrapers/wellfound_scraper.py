@@ -425,7 +425,7 @@ class WellfoundScraper(BaseScraper):
         if match is None:
             raise RuntimeError(f'could not find __NEXT_DATA__ on {listing.url}')
 
-        next_data = json.loads(match.group(1))
+        next_data = json.loads(match.group(1), strict=False)
         apollo_data = next_data.get('props', {}).get('pageProps', {}).get('apolloState', {}).get('data', {})
         job_listing = apollo_data.get(f'JobListing:{listing.extra["job_id"]}') or {}
 

@@ -36,7 +36,7 @@ def decode_next_f_stream(html: str) -> str:
         if match is None:
             continue
         try:
-            decoded_parts.append(json.loads(match.group(1)))
+            decoded_parts.append(json.loads(match.group(1), strict=False))
         except json.JSONDecodeError:
             continue
     return ''.join(decoded_parts)

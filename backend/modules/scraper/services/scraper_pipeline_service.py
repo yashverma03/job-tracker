@@ -191,7 +191,7 @@ def _notify_pipeline_summary(outcomes: list[ScraperRunOutcome], duration_seconds
             outcome.error_count,
             outcome.status.capitalize(),
         ]
-        for outcome in sorted(outcomes, key=lambda outcome: outcome.scraper_name.label)
+        for outcome in sorted(outcomes, key=lambda outcome: (outcome.status == 'success', outcome.scraper_name.label))
     ]
     rows.append(
         [

@@ -92,7 +92,7 @@ class BrassringScraper(ApiScraper):
             if token is None or preload is None:
                 raise ValueError('BrassRing bootstrap page is missing the CSRF token or preload JSON')
 
-            search = json.loads(json.loads(html.unescape(preload.group(1)))['SmartSearchJSONValue'])
+            search = json.loads(json.loads(html.unescape(preload.group(1)), strict=False)['SmartSearchJSONValue'], strict=False)
             self._base_request = {
                 'PartnerId': self.partner_id,
                 'SiteId': self.site_id,

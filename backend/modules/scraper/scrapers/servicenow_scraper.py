@@ -125,7 +125,7 @@ class ServiceNowScraper(ApiScraper):
         soup = BeautifulSoup(html, 'html.parser')
         for script in soup.find_all('script', type='application/ld+json'):
             try:
-                data = json.loads(script.string or '')
+                data = json.loads(script.string or '', strict=False)
             except (TypeError, ValueError):
                 continue
             if isinstance(data, dict) and data.get('@type') == 'JobPosting':

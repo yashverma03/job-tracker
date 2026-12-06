@@ -151,7 +151,7 @@ class HappydanceScraper(BaseScraper):
         soup = BeautifulSoup(html, 'html.parser')
         for script in soup.find_all('script', type='application/ld+json'):
             try:
-                data = json.loads(script.string)
+                data = json.loads(script.string, strict=False)
             except (TypeError, json.JSONDecodeError):
                 continue
             if data.get('@type') == 'JobPosting':
