@@ -1,0 +1,167 @@
+{
+  "name": "Jane Doe",
+  "email": "jane.doe@example.com",
+  "phone": {
+    "countryCode": "+1",
+    "number": "5550100000"
+  },
+  "currentJobTitle": "Job Title",
+  "currentCompany": "Example Company",
+  "currentLocation": "City",
+  "yearsOfExperience": 0,
+  "currency": "USD",
+  "currentCtc": 0,
+  "currentCtcLpa": 0,
+  "currentCtcBreakdown": {
+    "fixed": 0,
+    "variable": 0,
+    "otherBonus": 0
+  },
+  "expectedCtc": 0,
+  "expectedCtcLpa": 0,
+  "competingOffer": {
+    "company": "Other Company",
+    "ctc": 0,
+    "ctcLpa": 0
+  },
+  "noticePeriodDays": 0,
+  "noticePeriodNegotiable": false,
+  "aiTools": ["AI Tool"],
+  "locationPreferences": ["City"],
+  "willingnessToTravel": "Travel percentage range",
+  "links": {
+    "linkedin": "https://www.linkedin.com/in/your-handle",
+    "github": "https://github.com/your-handle",
+    "portfolio": "https://example.com",
+    "resume": "https://example.com/resume",
+    "leetcode": "https://leetcode.com/u/your-handle",
+    "geeksforgeeks": "https://www.geeksforgeeks.org/user/your-handle"
+  },
+  "address": {
+    "line1": "House number and building",
+    "line2": "Street and area",
+    "city": "City",
+    "state": "State",
+    "country": "Country",
+    "pinCode": "000000",
+    "fullAddress": "House number and building, Street and area, City, State, 000000"
+  },
+  "personal": {
+    "gender": "Gender",
+    "pronouns": "Pronouns",
+    "dateOfBirth": "01 Jan 1990",
+    "maritalStatus": "Marital status",
+    "nationality": "Nationality",
+    "passportCountries": ["Country"],
+    "residenceCountries": ["Country"],
+    "fatherName": "Father's full name",
+    "motherName": "Mother's full name"
+  },
+  "identityDocuments": {
+    "pan": "AAAAA0000A",
+    "aadhaar": "000000000000",
+    "uan": "000000000000"
+  },
+  "summary": "One-line professional summary",
+  "headline": "Job Title, Company | Specialization | Key skills",
+  "experience": [
+    {
+      "title": "Job Title",
+      "company": "Example Company",
+      "startDate": "2022-01-01",
+      "endDate": null,
+      "currentlyWorkingHere": true,
+      "duration": "01-2022 to present",
+      "bullets": ["What you built, how, and the measurable result"]
+    },
+    {
+      "title": "Previous Job Title",
+      "company": "Previous Company",
+      "startDate": "2020-01-01",
+      "endDate": "2021-12-31",
+      "duration": "01-2020 to 12-2021",
+      "bullets": ["What you built, how, and the measurable result"]
+    }
+  ],
+  "education": [
+    {
+      "degree": "Degree",
+      "degreeAliases": ["Degree", "Alternative degree name"],
+      "fieldOfStudy": "Field of study",
+      "fieldOfStudyAliases": ["Field of study"],
+      "university": "Example University",
+      "universityAliases": ["Example University"],
+      "location": "City",
+      "startDate": "2016-09-01",
+      "endDate": "2020-06-30",
+      "years": "Sep 2016 - Jun 2020",
+      "gpa": 0
+    },
+    {
+      "degree": "Class 12",
+      "institution": "Example School",
+      "location": "City",
+      "endDate": "2016",
+      "years": "2016",
+      "percentage": 0
+    },
+    {
+      "degree": "Class 10",
+      "institution": "Example School",
+      "location": "City",
+      "endDate": "2014",
+      "years": "2014",
+      "percentage": 0
+    }
+  ],
+  "skills": ["Skill 1", "Skill 2"],
+  "certifications": [
+    {
+      "name": "Certification name",
+      "issuer": "Issuing organization",
+      "url": "https://example.com/certificate",
+      "credentialNumber": "CREDENTIAL-ID",
+      "issueDate": "2020-01-01",
+      "expiryDate": "2023-01-01"
+    }
+  ],
+  "publications": [
+    {
+      "name": "Publication title",
+      "journal": "Journal name",
+      "publisher": "Publisher name",
+      "type": "Publication type",
+      "conference": "Conference name and venue",
+      "publishedDate": "2020-01-01",
+      "url": "https://example.com/publication"
+    }
+  ],
+  "dsa": {
+    "problemsSolvedCount": 0,
+    "leetcodeRating": 0,
+    "geeksforgeeksRating": 0
+  },
+  "commonAnswers": {
+    "reasonForLeaving": "Why you are looking for a change",
+    "whyApply": "Why you are interested in the role",
+    "whyHireYou": "Why you are a good fit",
+    "conflictResolution": "A conflict you handled and how it was resolved",
+    "achievement": "An achievement you are proud of",
+    "fiveYearGoals": "Where you see yourself in five years"
+  },
+  "languages": ["English"],
+  "voluntarySelfIdentification": {
+    "veteranStatus": ["I do not wish to answer"],
+    "disabilityStatus": ["I do not wish to answer"],
+    "sexualOrientation": ["I do not wish to answer"],
+    "raceOrEthnicity": ["I do not wish to answer"]
+  },
+  "references": [
+    {
+      "name": "Reference Name",
+      "email": "reference@example.com",
+      "phone": "0000000000",
+      "address": "State"
+    }
+  ]
+}
