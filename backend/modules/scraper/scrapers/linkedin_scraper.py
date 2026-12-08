@@ -65,9 +65,9 @@ def _new_session(scraper: 'LinkedInScraper') -> requests.Session:
     return session
 
 
-# Every retry runs on a brand new IP, so it needn't wait long: 10 retries (11 attempts), a few seconds apart
+# Every retry runs on a brand new IP, so it needn't wait long: 20 retries (21 attempts), a few seconds apart
 # (a server Retry-After wins when longer).
-ROTATION_MAX_RETRIES = 10
+ROTATION_MAX_RETRIES = 20
 ROTATION_RETRY_WAIT_SECONDS = (3, 8)
 # A lane moves to a fresh IP after this many requests (random in the range), before any limit is hit.
 ROTATE_AFTER_REQUESTS = (10, 20)
