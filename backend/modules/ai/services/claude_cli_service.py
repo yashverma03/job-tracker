@@ -3,7 +3,9 @@ import os
 import shutil
 import subprocess
 import time
+import uuid
 from datetime import datetime
+from pathlib import Path
 
 from common.utils.env import get_env
 from modules.ai.utils.ai_log import log_ai_call
@@ -11,6 +13,17 @@ from modules.ai.utils.ai_log import log_ai_call
 CLAUDE_CLI_TIMEOUT_SECONDS = 3 * 60 * 60
 CLAUDE_CLI_MODEL_ENV_KEY = 'CLAUDE_CLI_MODEL'
 CLAUDE_CLI_CONFIG_DIR_ENV_KEY = 'CLAUDE_CLI_CONFIG_DIR'
+CLAUDE_CLI_WORKSPACE_DIR_ENV_KEY = 'CLAUDE_CLI_WORKSPACE_DIR'
+CLAUDE_CLI_SESSION_COPY_DIR_ENV_KEY = 'CLAUDE_CLI_SESSION_COPY_DIR'
+
+# The skills only run commands and edit files, so everything else is left out to keep the context small.
+CLAUDE_CLI_TOOLS = 'Bash,Read,Write,Edit'
+CLAUDE_CLI_SETTINGS = {
+    'disableBundledSkills': True,
+    'disableClaudeAiConnectors': True,
+    'disableWorkflows': True,
+    'syncClaudeAiSkills': False,
+}
 
 # The worker process (Django-Q) doesn't inherit the interactive shell's PATH, so `claude`
 # isn't found by name there even though it resolves fine in a terminal. Fall back to the
@@ -33,6 +46,13 @@ def _subprocess_env() -> dict:
     env = {key: value for key, value in os.environ.items() if key not in API_KEY_ENV_VARS}
 
     env['CLAUDE_CONFIG_DIR'] = get_env(CLAUDE_CLI_CONFIG_DIR_ENV_KEY)
+    # The VS Code session history hides runs labelled as CLI/SDK calls.
+    env['CLAUDE_CODE_ENTRYPOINT'] = 'claude-vscode'
+    env['CLAUDE_CODE_DISABLE_CLAUDE_MDS'] = '1'
+    env['CLAUDE_CODE_DISABLE_AUTO_MEMORY'] = '1'
+    env['CLAUDE_CODE_DISABLE_BUNDLED_SKILLS'] = '1'
+    env['CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS'] = '1'
+    env['ENABLE_CLAUDEAI_MCP_SERVERS'] = 'false'
 
     return env
 
@@ -56,8 +76,37 @@ def _parse_stream_event(line: str) -> dict:
     return event if isinstance(event, dict) else {}
 
 
+def _copy_session(session_id: str) -> None:
+    copy_dir = os.environ.get(CLAUDE_CLI_SESSION_COPY_DIR_ENV_KEY)
+    if not copy_dir:
+        return
+
+    source_root = Path(get_env(CLAUDE_CLI_CONFIG_DIR_ENV_KEY)).resolve()
+    target_root = Path(copy_dir).resolve()
+    if source_root == target_root:
+        return
+
+    # A failed copy only affects the session history, so it must not fail the run.
+    try:
+        for source in source_root.glob(f'projects/*/{session_id}.jsonl'):
+            target = target_root / source.relative_to(source_root)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source, target)
+            log_ai_call(f'CLI SESSION COPIED to={target}')
+    except OSError as error:
+        log_ai_call(f'CLI SESSION COPY FAILED session_id={session_id} error={error}')
+
+
 def run_claude_skill(skill_command: str) -> None:
-    log_ai_call(f'CLI REQUEST command={skill_command}')
+    session_id = str(uuid.uuid4())
+    try:
+        _run_claude_process(skill_command, session_id)
+    finally:
+        _copy_session(session_id)
+
+
+def _run_claude_process(skill_command: str, session_id: str) -> None:
+    log_ai_call(f'CLI REQUEST command={skill_command} session_id={session_id}')
     start = datetime.now()
     deadline = time.monotonic() + CLAUDE_CLI_TIMEOUT_SECONDS
 
@@ -73,12 +122,22 @@ def run_claude_skill(skill_command: str) -> None:
             '--verbose',
             '--model',
             get_env(CLAUDE_CLI_MODEL_ENV_KEY),
+            '--setting-sources',
+            'user',
+            '--strict-mcp-config',
+            '--tools',
+            CLAUDE_CLI_TOOLS,
+            '--settings',
+            json.dumps(CLAUDE_CLI_SETTINGS),
+            '--no-chrome',
+            '--session-id',
+            session_id,
         ],
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
         text=True,
         bufsize=1,
-        cwd='/tmp',
+        cwd=get_env(CLAUDE_CLI_WORKSPACE_DIR_ENV_KEY),
         env=_subprocess_env(),
     )
 
