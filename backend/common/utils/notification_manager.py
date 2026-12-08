@@ -68,4 +68,11 @@ class NotificationManager:
         env.setdefault('DBUS_SESSION_BUS_ADDRESS', f'unix:path={runtime_dir}/bus')
 
         # Detached and non-blocking: the dialog stays open until dismissed.
-        subprocess.Popen(command, env=env, start_new_session=True, stdin=subprocess.DEVNULL)
+        # stdout is discarded because zenity prints the selected table row there; stderr stays logged.
+        subprocess.Popen(
+            command,
+            env=env,
+            start_new_session=True,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+        )

@@ -207,7 +207,6 @@ def _notify_pipeline_summary(outcomes: list[ScraperRunOutcome], duration_seconds
         f'Scraper pipeline complete in {format_duration(duration_seconds)}',
         ['Name', 'Total Count', 'Added', 'Failed', 'Status'],
         rows,
-        width=900,
         height=600,
     )
 
