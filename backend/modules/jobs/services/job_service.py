@@ -1,13 +1,13 @@
 from collections import Counter
 
-from django.db.models import Case, CharField, Count, IntegerField, OuterRef, Q, Subquery, Value, When
+from django.db.models import Case, CharField, Count, IntegerField, Q, Value, When
 from django.db.models.functions import Cast, Lower, Trim
 from django.utils import timezone
 
 from common.exceptions.api_exceptions import ApiError
 from common.types.pagination import PaginatedResult
-from modules.company.models import Company
 from modules.company.services import company_service
+from modules.company.utils import normalize_company_name
 from modules.jobs.enums.job_referral_status import JobReferralStatus
 from modules.jobs.enums.job_status import JobStatus
 from modules.jobs.models import Job
@@ -41,11 +41,11 @@ def _active_jobs_queryset():
     return Job.objects.filter(deleted_at__isnull=True)
 
 
-def _with_company_cooling_period(queryset):
-    cooling_period_end_at = Company.objects.filter(
-        name=OuterRef('company_name'), deleted_at__isnull=True
-    ).values('cooling_period_end_at')[:1]
-    return queryset.annotate(company_cooling_period_end_at=Subquery(cooling_period_end_at))
+def _attach_company_cooling_period(jobs: list[Job]) -> None:
+    company_index = company_service.build_company_index()
+    for job in jobs:
+        company = company_index.get(normalize_company_name(job.company_name))
+        job.company_cooling_period_end_at = company.cooling_period_end_at if company else None
 
 
 def _apply_filters(queryset, filters: JobFilterParams):
@@ -85,9 +85,7 @@ def _with_default_sort_tier(queryset):
 
 
 def list_jobs(filters: JobFilterParams) -> PaginatedResult[Job]:
-    queryset = _with_default_sort_tier(
-        _with_company_cooling_period(_apply_filters(_active_jobs_queryset(), filters))
-    ).order_by(
+    queryset = _with_default_sort_tier(_apply_filters(_active_jobs_queryset(), filters)).order_by(
         'sort_tier', 'company_name', '-id'
     )
 
@@ -95,6 +93,7 @@ def list_jobs(filters: JobFilterParams) -> PaginatedResult[Job]:
     page = max(filters.page, 1)
     offset = (page - 1) * filters.limit
     items = list(queryset[offset:offset + filters.limit])
+    _attach_company_cooling_period(items)
 
     return PaginatedResult(items=items, total=total, page=page, page_size=filters.limit)
 
@@ -157,9 +156,10 @@ def get_job_stats() -> dict:
 
 
 def get_job(job_id: int) -> Job:
-    job = _with_company_cooling_period(_active_jobs_queryset()).filter(id=job_id).first()
+    job = _active_jobs_queryset().filter(id=job_id).first()
     if job is None:
         raise ApiError(f'Job {job_id} not found', status_code=404)
+    _attach_company_cooling_period([job])
     return job
 
 

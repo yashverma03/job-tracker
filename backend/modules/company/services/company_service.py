@@ -16,15 +16,26 @@ def _active_companies_queryset():
     return Company.objects.filter(deleted_at__isnull=True)
 
 
-def _get_company_by_name(name: str | None) -> Company | None:
+def build_company_index() -> dict[str, Company]:
+    """Active companies keyed by normalized name and aliases; a name wins over another company's alias."""
+    companies = list(_active_companies_queryset())
+    index = {normalize_company_name(alias): company for company in companies for alias in company.aliases}
+    index.update({normalize_company_name(company.name): company for company in companies})
+    index.pop('', None)
+    return index
+
+
+def find_company(name: str | None) -> Company | None:
     normalized_name = normalize_company_name(name)
     if not normalized_name:
         return None
+    return build_company_index().get(normalized_name)
 
-    for company in _active_companies_queryset():
-        if normalize_company_name(company.name) == normalized_name:
-            return company
-    return None
+
+def get_known_names(name: str) -> list[str]:
+    """`name` plus every name and alias of the company it belongs to."""
+    company = find_company(name)
+    return [name] if company is None else [name, company.name, *filter(None, company.aliases)]
 
 
 def _add_months(moment, months: int):
@@ -36,12 +47,12 @@ def _add_months(moment, months: int):
 
 
 def set_cooling_period(name: str, months: int = DEFAULT_COOLING_PERIOD_MONTHS) -> Company:
-    """Starts a cooling period ending `months` from now for the company whose name is exactly `name`.
+    """Starts a cooling period ending `months` from now for the company known by `name`.
     Creates a normal-type company when none exists."""
     cooling_period_end_at = _add_months(timezone.now(), months)
 
     company_name = name.strip()
-    company = _active_companies_queryset().filter(name=company_name).first()
+    company = find_company(company_name)
     if company is None:
         return Company.objects.create(
             name=company_name,
@@ -55,17 +66,17 @@ def set_cooling_period(name: str, months: int = DEFAULT_COOLING_PERIOD_MONTHS) -
 
 
 def is_blacklisted(name: str | None) -> bool:
-    company = _get_company_by_name(name)
+    company = find_company(name)
     return company is not None and company.type == CompanyType.BLACKLIST
 
 
 def is_top_company(name: str | None) -> bool:
-    company = _get_company_by_name(name)
+    company = find_company(name)
     return company is not None and company.type == CompanyType.TOP_COMPANY
 
 
 def is_in_cooling_period(name: str | None) -> bool:
-    company = _get_company_by_name(name)
+    company = find_company(name)
     return (
         company is not None
         and company.cooling_period_end_at is not None
@@ -82,15 +93,15 @@ def _company_names_by_enabled_scraper() -> dict[str, frozenset[str]]:
 
 
 def is_covered_by_other_scraper(name: str | None, current_scraper_name: str | None) -> bool:
-    """True when `name` is one of the `company_names` of an enabled dedicated scraper
+    """True when `name`, or another name of the same company, is one of the `company_names` of an enabled dedicated scraper
     (scrapers.json), so an aggregator scraper (LinkedIn, Wellfound, ...) picking up the
     same company's listings would just create duplicates. Doesn't apply to the scraper
     currently running - e.g. the Microsoft scraper must still be able to insert
     Microsoft jobs."""
-    normalized_name = normalize_company_name(name)
-    if not normalized_name:
+    if not normalize_company_name(name):
         return False
+    normalized_names = {normalize_company_name(known_name) for known_name in get_known_names(name)}
     return any(
-        scraper_name != current_scraper_name and normalized_name in company_names
+        scraper_name != current_scraper_name and not normalized_names.isdisjoint(company_names)
         for scraper_name, company_names in _company_names_by_enabled_scraper().items()
     )

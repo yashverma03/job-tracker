@@ -2,6 +2,7 @@ from datetime import timedelta
 
 from django.utils import timezone
 
+from modules.company.services import company_service
 from modules.jobs.models import JobUniqueKey
 
 DUPLICATE_LOOKBACK_DAYS = 182  # ~6 months
@@ -41,8 +42,11 @@ def is_company_official_duplicate(company_name: str | None, official_id: str | N
         return False
     if not company_name.strip() or not official_id.strip():
         return False
-    key = normalize_company_official_key(company_name, official_id)
-    return JobUniqueKey.objects.filter(key=key, updated_at__gte=_lookback_cutoff()).exists()
+    keys = {
+        normalize_company_official_key(known_name, official_id)
+        for known_name in company_service.get_known_names(company_name)
+    }
+    return JobUniqueKey.objects.filter(key__in=keys, updated_at__gte=_lookback_cutoff()).exists()
 
 
 def upsert_company_official_key(company_name: str | None, official_id: str | None) -> None:
