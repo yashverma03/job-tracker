@@ -55,6 +55,9 @@ def _playwright_browser_pids() -> list[int]:
     """PIDs of browser processes spawned by Playwright for *this* process (descendants
     whose command line points at the ms-playwright cache), found via /proc so the user's
     own Chrome is never touched."""
+    if not os.path.isdir('/proc'):
+        return []
+
     parent_of: dict[int, int] = {}
     for entry in os.listdir('/proc'):
         if not entry.isdigit():

@@ -102,3 +102,11 @@ Comments are the exception, not the default. Do not comment every line, obvious 
 Only add a comment when the code itself can't explain it — e.g. a non-obvious decision, a tricky edge case, a workaround, or a "why" that requires reasoning to figure out. If a reader could infer it from well-named code, skip the comment.
 
 When a comment is warranted, keep it short (one line, to the point) and phrase it as part of the code's own explanation — never paste in task/prompt instructions or reference the current change ("added for X fix", "per user request").
+
+## OS Independence
+
+Committed code must run on Linux, macOS and Windows.
+
+- No hardcoded OS-specific paths, shell commands (`sh`, `bash`, `curl`, ...) or OS-only APIs/signals without a guard. Prefer the Python/Node standard library.
+- Put machine-specific values (paths, binaries, ports) in `.env` or config files.
+- If a feature can't work on an OS, skip it or degrade gracefully with a logged warning. It must never raise or break the surrounding task.

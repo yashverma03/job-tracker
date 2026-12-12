@@ -10,7 +10,7 @@ from django_q.tasks import async_task
 from common.utils.duration import format_duration
 from common.utils.env import get_env_int
 from common.utils.notification_manager import NotificationManager
-from modules.ai_scoring.services.job_scoring_service import trigger_job_scoring
+from modules.ai_scoring.services.job_scoring_service import get_job_scoring_url, trigger_job_scoring
 from modules.app_config.services.config_service import get_enabled_scraper_settings
 from modules.scraper.base.base_scraper import BaseScraper
 from modules.scraper.enums.scraper_name import ScraperName
@@ -43,7 +43,9 @@ _active_runs_lock = threading.Lock()
 # SIGKILL can't be caught by any process, so a `kill -9` can never be recovered from
 # here - these are the signals a terminated terminal/process actually sends
 # (Ctrl+C, `kill`, closing the terminal).
-_TERMINATION_SIGNALS = (signal.SIGTERM, signal.SIGINT, signal.SIGHUP)
+_TERMINATION_SIGNALS = tuple(
+    getattr(signal, name) for name in ('SIGTERM', 'SIGINT', 'SIGHUP') if hasattr(signal, name)
+)
 
 
 def _handle_termination_signal(signum: int, frame) -> None:
@@ -204,11 +206,13 @@ def _notify_pipeline_summary(outcomes: list[ScraperRunOutcome], duration_seconds
     )
 
     NotificationManager.show_table(
-        f'Scraper pipeline complete in {format_duration(duration_seconds)}',
+        'Scraping complete',
         ['Name', 'Total Count', 'Added', 'Failed', 'Status'],
         rows,
+        message=f'Completed in {format_duration(duration_seconds)}.',
         width=1000,
         height=600,
+        post_button=('Score & Generate Resumes', get_job_scoring_url()),
     )
 
 

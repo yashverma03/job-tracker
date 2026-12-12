@@ -100,7 +100,7 @@ cp resume-config.example.json resume-config.json
 - `{{name}}` placeholders are filled in at runtime. In `scrapers.json`, `{{profile.<field>}}` takes a value from `resume-input.json` (used for Wellfound's `years_experience_min` / `years_experience_max`). Message templates can use the contact fields, `{{skills_summary}}`, `{{links.<label>}}` and the job values the default templates already use.
 - City preferences exist twice: `allowed_location_substrings` in `job-filters.json` (all scrapers) and per-scraper city/office IDs (e.g. Barclays, Cisco, Expedia, Goldman Sachs, Bloomberg, UBS). Update both.
 - Fonts: the default `resume-config.json` points at Linux font files (`fonts-crosextra-caladea`, `fonts-crosextra-carlito`, `fonts-liberation`). Change the paths if your fonts live elsewhere.
-- Desktop notifications use `zenity`; without it they are skipped with a warning.
+- Desktop notifications (and their buttons) use `zenity`, on any OS; without it they are skipped with a warning.
 
 ### Finding filter IDs for a careers site
 
