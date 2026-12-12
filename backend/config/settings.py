@@ -118,7 +118,16 @@ DATABASES = {
         'PASSWORD': get_env('POSTGRES_PASSWORD'),
         'HOST': get_env('POSTGRES_HOST'),
         'PORT': get_env('POSTGRES_PORT'),
-        'CONN_MAX_AGE': 60,
+        # Pool owns connection lifetime; persistent per-thread connections leak under threaded runserver.
+        'CONN_MAX_AGE': 0,
+        'OPTIONS': {
+            'pool': {
+                'min_size': get_env_int('DB_POOL_MIN_SIZE'),
+                'max_size': get_env_int('DB_POOL_MAX_SIZE'),
+                'timeout': get_env_int('DB_POOL_TIMEOUT_SECONDS'),
+                'max_idle': get_env_int('DB_POOL_MAX_IDLE_SECONDS'),
+            },
+        },
     }
 }
 
