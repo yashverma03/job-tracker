@@ -61,6 +61,23 @@ python manage.py migrate
 python manage.py runserver 20001
 ```
 
+In a second terminal, start the background worker, which runs scraping and job scoring:
+
+```bash
+cd backend
+source .venv/bin/activate
+python manage.py qcluster
+```
+
+`manage.py` picks the settings file from the command, so no flag is needed:
+
+| Process | Settings | Database connections |
+|---------|----------|----------------------|
+| API (`runserver`) | `config.settings` | Pooled. When all `DB_POOL_MAX_SIZE` connections are busy, requests wait up to `DB_POOL_TIMEOUT_SECONDS` for a free one. |
+| Worker (`qcluster`) | `config.settings_worker` | Not pooled. The worker forks its processes, and Django's pool does not work after a fork. |
+
+With the pool on, the worker fails with `server closed the connection unexpectedly` or `couldn't get a connection after 60.00 sec`.
+
 ### 3. Frontend (Vite + React, port 20002)
 
 ```bash

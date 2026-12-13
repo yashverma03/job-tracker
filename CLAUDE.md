@@ -95,6 +95,15 @@ frontend/
 - **Add a reusable UI primitive** → `frontend/src/common/components/`
 - **Add a new feature area** (beyond "jobs")** → mirror the `modules/jobs/` structure on both backend and frontend
 
+## Database Connections
+
+The API and the background worker use different settings on purpose:
+
+- API: `python manage.py runserver` uses `config/settings.py`, which pools connections so that bursts of requests wait for a free one.
+- Worker: `python manage.py qcluster` uses `config/settings_worker.py`, which turns the pool off. `manage.py` selects it automatically.
+
+Never run `qcluster` with the pool on. Django-Q forks its processes and Django's pool does not survive a fork, so tasks fail with `server closed the connection unexpectedly` or `couldn't get a connection`.
+
 ## Code Comments
 
 Comments are the exception, not the default. Do not comment every line, obvious code, or simple statements.
