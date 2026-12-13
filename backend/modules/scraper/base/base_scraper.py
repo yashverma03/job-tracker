@@ -187,7 +187,7 @@ class BaseScraper(ABC):
                 'error_count': len(self._errors),
             }
 
-    def run(self, max_jobs_per_run: int, start_offset: int, time_range_hours: int) -> ScraperRunResult:
+    def run(self, max_jobs_per_run: int, time_range_hours: int) -> ScraperRunResult:
         """Page through listings, filter, then fetch details concurrently for anything
         worth fetching. Identical across every scraper - only the abstract hooks above
         vary per source.
@@ -199,7 +199,7 @@ class BaseScraper(ABC):
         unbounded number of listings. Exclusion filtering happens only within that
         budget, same as before."""
         self._reset_run_state()
-        start = start_offset
+        start = 0
         pending: list[Future] = []
 
         with ThreadPoolExecutor(

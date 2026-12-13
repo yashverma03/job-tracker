@@ -22,7 +22,6 @@ from modules.scraper.utils.scraper_logger import get_scraper_logger
 SCRAPER_PIPELINE_TASK_GROUP = 'scraper_pipeline'
 
 MAX_JOBS_PER_RUN_ENV_KEY = 'SCRAPER_MAX_JOBS_PER_RUN'
-START_OFFSET_ENV_KEY = 'SCRAPER_START_OFFSET'
 TIME_RANGE_HOURS_ENV_KEY = 'SCRAPER_TIME_RANGE_HOURS'
 CONCURRENT_SCRAPER_LIMIT_ENV_KEY = 'SCRAPER_CONCURRENT_LIMIT'
 TIMEOUT_MINUTES_ENV_KEY = 'SCRAPER_TIMEOUT_MINUTES'
@@ -66,7 +65,7 @@ def _handle_termination_signal(signum: int, frame) -> None:
     os._exit(1)
 
 
-def _run_with_timeout(scraper: BaseScraper, logger, max_jobs_per_run: int, start_offset: int, time_range_hours: int):
+def _run_with_timeout(scraper: BaseScraper, logger, max_jobs_per_run: int, time_range_hours: int):
     """Runs `scraper.run` on its own thread and waits at most `SCRAPER_TIMEOUT_MINUTES`.
     A thread can't be killed from outside, so on timeout the scraper is asked to abort
     (which also kills its browser, if any, to unblock a stuck Playwright call) and the
@@ -77,7 +76,7 @@ def _run_with_timeout(scraper: BaseScraper, logger, max_jobs_per_run: int, start
 
     def target():
         try:
-            box['result'] = scraper.run(max_jobs_per_run, start_offset, time_range_hours)
+            box['result'] = scraper.run(max_jobs_per_run, time_range_hours)
         except BaseException as exc:  # noqa: BLE001 - re-raised on the calling thread
             box['error'] = exc
         finally:
@@ -100,7 +99,7 @@ def _run_with_timeout(scraper: BaseScraper, logger, max_jobs_per_run: int, start
     return box['result']
 
 
-def run_scraper(scraper: BaseScraper, max_jobs_per_run: int, start_offset: int, time_range_hours: int) -> ScraperRunOutcome:
+def run_scraper(scraper: BaseScraper, max_jobs_per_run: int, time_range_hours: int) -> ScraperRunOutcome:
     """Run a single scraper end-to-end (its own run record and status transitions).
     Runs on its own thread within the pipeline's thread pool so scrapers execute
     concurrently instead of one after another."""
@@ -117,7 +116,7 @@ def run_scraper(scraper: BaseScraper, max_jobs_per_run: int, start_offset: int, 
         scraper_run_service.mark_processing(run)
         logger.info('run marked Processing')
 
-        result = _run_with_timeout(scraper, logger, max_jobs_per_run, start_offset, time_range_hours)
+        result = _run_with_timeout(scraper, logger, max_jobs_per_run, time_range_hours)
         metadata = result.metadata
         errors = result.errors
 
@@ -147,7 +146,6 @@ def run_scraper(scraper: BaseScraper, max_jobs_per_run: int, start_offset: int, 
 def run_scraper_pipeline(
     scraper_names: list[str] | None,
     max_jobs_per_run: int,
-    start_offset: int,
     time_range_hours: int,
     run_scoring: bool = False,
     init_only: bool = False,
@@ -170,7 +168,7 @@ def run_scraper_pipeline(
     try:
         with ThreadPoolExecutor(max_workers=concurrent_limit, thread_name_prefix='scraper-pipeline') as executor:
             futures = [
-                executor.submit(run_scraper, scraper, max_jobs_per_run, start_offset, time_range_hours)
+                executor.submit(run_scraper, scraper, max_jobs_per_run, time_range_hours)
                 for scraper in scrapers
             ]
             outcomes = [future.result() for future in futures]
@@ -240,14 +238,12 @@ def trigger_scraper_pipeline(
         return {'queued': False, 'message': 'A scraper pipeline run already exists for today.'}
 
     max_jobs_per_run = get_env_int(MAX_JOBS_PER_RUN_ENV_KEY)
-    start_offset = get_env_int(START_OFFSET_ENV_KEY)
     time_range_hours = get_env_int(TIME_RANGE_HOURS_ENV_KEY)
 
     async_task(
         'modules.scraper.tasks.run_scraper_pipeline_task',
         scraper_names,
         max_jobs_per_run,
-        start_offset,
         time_range_hours,
         run_scoring,
         init_only,
