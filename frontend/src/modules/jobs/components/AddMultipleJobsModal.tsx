@@ -23,6 +23,7 @@ export function AddMultipleJobsModal({ onClose }: AddMultipleJobsModalProps) {
   const [text, setText] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [summary, setSummary] = useState<SubmitSummary | null>(null);
+  const isDirty = text.trim().length > 0;
   const lineNumbersRef = useRef<HTMLDivElement>(null);
 
   const lineCount = text.length === 0 ? 1 : text.split('\n').length;
@@ -90,7 +91,7 @@ export function AddMultipleJobsModal({ onClose }: AddMultipleJobsModalProps) {
     <div
       className={styles.overlay}
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        if (event.target === event.currentTarget && !isDirty) onClose();
       }}
     >
       <div className={styles.modal}>

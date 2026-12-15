@@ -20,6 +20,8 @@ export function ScraperSelectModal({ onClose, onConfirm, isSubmitting }: Scraper
     queryFn: fetchScraperNameOptions,
   });
 
+  const isDirty = selected.length > 0 || runScoring;
+
   const handleConfirm = () => {
     onConfirm(selected, runScoring);
   };
@@ -28,7 +30,7 @@ export function ScraperSelectModal({ onClose, onConfirm, isSubmitting }: Scraper
     <div
       className={styles.overlay}
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        if (event.target === event.currentTarget && !isDirty) onClose();
       }}
     >
       <div className={styles.modal}>

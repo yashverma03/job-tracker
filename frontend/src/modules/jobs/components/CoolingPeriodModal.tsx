@@ -26,12 +26,13 @@ export function CoolingPeriodModal({
   onApply,
 }: CoolingPeriodModalProps) {
   const [months, setMonths] = useState(initialMonths);
+  const isDirty = months !== initialMonths;
 
   return (
     <div
       className={styles.overlay}
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        if (event.target === event.currentTarget && !isDirty) onClose();
       }}
     >
       <div className={styles.modal}>

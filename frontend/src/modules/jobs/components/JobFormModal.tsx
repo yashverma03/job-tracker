@@ -1,7 +1,7 @@
 import { useEffect, useState, type FocusEvent } from 'react';
 
 import dayjs from 'dayjs';
-import { Formik, Form, Field, type FieldProps } from 'formik';
+import { Formik, Form, Field, useFormikContext, type FieldProps } from 'formik';
 import { CalendarClock, X } from 'lucide-react';
 import * as Yup from 'yup';
 
@@ -183,6 +183,14 @@ function SubmitOnCtrlEnter({ submitForm }: { submitForm: () => void }) {
   return null;
 }
 
+function DirtyReporter({ onChange }: { onChange: (dirty: boolean) => void }) {
+  const { dirty } = useFormikContext();
+  useEffect(() => {
+    onChange(dirty);
+  }, [dirty, onChange]);
+  return null;
+}
+
 interface JobFormModalProps {
   job: Job | null;
   onClose: () => void;
@@ -202,6 +210,7 @@ export function JobFormModal({
 }: JobFormModalProps) {
   const isEdit = job !== null;
   const [isCoolingModalOpen, setIsCoolingModalOpen] = useState(false);
+  const [isDirty, setIsDirty] = useState(false);
 
   const handleDelete = () => {
     if (!job) return;
@@ -217,7 +226,7 @@ export function JobFormModal({
     <div
       className={styles.overlay}
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        if (event.target === event.currentTarget && !isDirty) onClose();
       }}
     >
       <div className={styles.modal}>
@@ -241,6 +250,7 @@ export function JobFormModal({
           {({ errors, touched, values, setFieldValue, submitForm }) => (
             <Form className={styles.form}>
               <SubmitOnCtrlEnter submitForm={submitForm} />
+              <DirtyReporter onChange={setIsDirty} />
 
 
               {isEdit && (
