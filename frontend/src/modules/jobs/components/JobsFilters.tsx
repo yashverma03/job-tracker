@@ -20,6 +20,7 @@ interface JobsFiltersProps {
 
 const MODE_OPTIONS = [
   { value: 'all', label: 'All' },
+  { value: 'in-progress', label: 'In Progress' },
   { value: 'apply', label: 'Apply' },
   { value: 'no-referral', label: 'Apply (no referral)' },
   { value: 'referral', label: 'Referral' },

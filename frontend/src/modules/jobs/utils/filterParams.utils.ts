@@ -40,6 +40,7 @@ export function parseModeFromSearchParams(
 ): JobsViewMode {
   const mode = searchParams.get('mode');
   if (
+    mode === 'in-progress' ||
     mode === 'apply' ||
     mode === 'no-referral' ||
     mode === 'referral' ||

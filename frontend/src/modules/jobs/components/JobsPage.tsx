@@ -117,7 +117,9 @@ export function JobsPage() {
     const next: JobListQueryParams = { ...filters, page: 1 };
     delete next.status;
     delete next.referralStatus;
-    if (newMode === 'apply') {
+    if (newMode === 'in-progress') {
+      next.status = ['In Progress'];
+    } else if (newMode === 'apply') {
       next.status = ['To Apply'];
     } else if (newMode === 'no-referral') {
       next.status = NO_REFERRAL_MODE_STATUSES;
