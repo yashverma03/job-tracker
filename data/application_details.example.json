@@ -19,11 +19,13 @@
   },
   "expectedCtc": 0,
   "expectedCtcLpa": 0,
-  "competingOffer": {
-    "company": "Other Company",
-    "ctc": 0,
-    "ctcLpa": 0
-  },
+  "competingOffers": [
+    {
+      "company": "Other Company",
+      "ctc": 0,
+      "ctcLpa": 0
+    }
+  ],
   "noticePeriodDays": 0,
   "noticePeriodNegotiable": false,
   "aiTools": ["AI Tool"],
